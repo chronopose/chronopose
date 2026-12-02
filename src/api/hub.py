@@ -73,6 +73,7 @@ class Hub:
         self._slow_clients += 1
         while not q.empty():
             q.get_nowait()
+            q.task_done()
         q.put_nowait(None)  # явный сигнал разрыва; клиент перечитывает журнал
 
     def _drain(self, loop):
