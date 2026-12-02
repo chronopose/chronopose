@@ -82,20 +82,20 @@ def create_app(ctx: Context) -> FastAPI:
 
     @app.get("/api/health")  # обратная совместимость: это liveness
     @app.get("/health/live")
-    def health():
+    async def health():
         return {"ok": True, "uptime_s": round(time.monotonic() - ctx.started, 1)}
 
     @app.get("/health/ready")
-    def readiness():
+    async def readiness():
         result = component_health(ctx)
         return JSONResponse(result, status_code=200 if result["ok"] else 503)
 
     @app.get("/health/components")
-    def components():
+    async def components():
         return component_health(ctx)
 
     @app.get("/metrics", include_in_schema=False)
-    def metrics():
+    async def metrics():
         data = render_metrics(component_health(ctx), time.monotonic() - ctx.started)
         return Response(data, media_type="text/plain; version=0.0.4; charset=utf-8")
 
