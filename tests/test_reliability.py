@@ -71,9 +71,11 @@ def test_stale_database_probe_and_starting():
     clock = [0.0]
     probe = StorageProbe(SimpleNamespace(ping=lambda: True), clock=lambda: clock[0])
     assert probe.snapshot()["status"] == "starting"
+    clock[0] = 7
+    assert probe.snapshot()["status"] == "unavailable"
     probe.check_once()
     assert probe.snapshot()["status"] == "healthy"
-    clock[0] = 7
+    clock[0] = 14
     assert probe.snapshot()["status"] == "unavailable"
 
 
