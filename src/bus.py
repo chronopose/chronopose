@@ -68,6 +68,7 @@ class MqttBus:
         self._handlers: Dict[str, List[Handler]] = {}
         self._lock = threading.Lock()
         self.handler_errors = 0
+        self.publish_errors = 0
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=client_id)
         user = os.environ.get("MQTT_USER")
         if user:
@@ -116,12 +117,17 @@ class MqttBus:
         qos = 1 if topic.startswith("cps/alerts") or topic.endswith("/status") else 0
         info = self.client.publish(topic, json.dumps(payload, ensure_ascii=False), qos=qos, retain=retain)
         if info.rc != 0:
-            raise RuntimeError(f"MQTT publish not accepted: rc={info.rc}")
+            with self._lock:
+                self.publish_errors += 1
+            if topic.startswith("cps/alerts"):
+                raise RuntimeError(f"MQTT alert publish not accepted: rc={info.rc}")
+            # Потеря телеметрии не должна останавливать её источник.
+            log.debug("MQTT telemetry publish not accepted: rc=%s", info.rc)
 
     def health(self) -> dict:
         with self._lock:
             return {"mode": "mqtt", "connected": self.client.is_connected(),
-                    "handler_errors": self.handler_errors}
+                    "handler_errors": self.handler_errors, "publish_errors": self.publish_errors}
 
     def close(self) -> None:
         self.client.loop_stop()
