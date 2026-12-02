@@ -74,7 +74,29 @@
 
 ## 8. Релизы
 
-- Релиз — это тег: `git tag v0.1-mvp && git push origin v0.1-mvp`. Workflow `release` прогоняет тесты и гейт, затем собирает заметки к релизу из названий PR.
+Руководитель создаёт версионный тег на коммите из истории `main` после успешного CI. До первого релиза в Settings → Rules → Rulesets создайте **New tag ruleset** с именем `release-tags`, Active, Include by pattern `v*`, Restrict creations, Restrict updates и Restrict deletions. Bypass — Repository admin, Always allow. Это не меняет правила рабочей ветки и бота ролей.
+
+```bash
+git switch main
+git pull --ff-only origin main
+git tag -a v0.1-mvp -m "MVP"
+git push origin v0.1-mvp
+```
+
+Workflow `release` проверяет формат и происхождение тега, вызывает тот же CI, что и PR (ruff, pytest, Node-тесты, гейт качества, Docker smoke test), упаковывает именно проверенный Docker-образ и публикует GitHub Release с автоматически сформированными заметками, архивом `chronopose-image.tar.gz` и `SHA256SUMS`. Сборка с суффиксом (например, `-mvp`, `-demo`) публикуется как pre-release. Изменения конвейера в PR запускают репетицию упаковки без публикации.
+
+Проверка и запуск скачанного архива (Linux/WSL, Docker):
+
+```bash
+sha256sum -c SHA256SUMS
+docker load -i chronopose-image.tar.gz
+docker run --rm -p 8000:8000 chronopose:v0.1-mvp
+```
+
+Откройте http://localhost:8000. Образ по умолчанию предназначен для синтетического демо без нейросети; реальный контур с телефонами и ESP32 описан в [run.md](run.md). Публикация сайта Pages остаётся отдельной автоматизацией при изменении `main`. Автоматического развёртывания на внешнем сервере нет.
+
+При красном CI релиз не публикуется. Повторите запуск после устранения временного сбоя; для исправления кода создайте новую версию с новым тегом. Не перемещайте опубликованные теги. Для отката используйте предыдущий проверенный архив и его тег.
+
 - Плановые теги: `v0.1-mvp` — 01.12.2026, `v1.0-demo` — 11.12.2026.
 
 ## 9. Демо без сюрпризов
