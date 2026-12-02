@@ -83,6 +83,7 @@ def component_health(ctx, now=None):
         imu[device] = {"status": "healthy" if reading.get("online") and not reading.get("error")
                        else "unavailable", "rate_hz": reading.get("rate_hz", 0)}
     delivery = ctx.pipeline.delivery_status()
+    processing = ctx.pipeline.processing_status()
     # ESP32 сообщает online только при соединении. Без heartbeat это не доказательство здоровья.
     actuators = {a["device_id"]: {"status": "unverified" if a.get("online") else "unavailable"}
                  for a in ctx.actuator_snapshot()}
@@ -92,9 +93,11 @@ def component_health(ctx, now=None):
     degraded = (any(c["status"] != "healthy" for c in cameras.values())
                 or any(d["status"] != "healthy" for d in imu.values())
                 or any(d["status"] != "healthy" for d in delivery.values())
+                or processing["status"] != "healthy"
                 or any(a["status"] != "healthy" for a in actuators.values()))
     status = "unavailable" if not ready else "degraded" if degraded else "healthy"
     return {"ok": ready, "status": status, "components": {
         "cameras": cameras, "storage": storage, "bus": bus, "imu": imu,
-        "actuators": actuators, "delivery": delivery, "websocket": ctx.hub.snapshot(),
+        "actuators": actuators, "delivery": delivery, "processing": processing,
+        "websocket": ctx.hub.snapshot(),
     }}
