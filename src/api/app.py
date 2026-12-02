@@ -25,6 +25,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 
 from src.api.hub import Hub
 from src.health import StorageProbe, component_health
+from src.metrics import render_metrics
 
 WEB = Path(__file__).resolve().parents[2] / "web"
 
@@ -93,6 +94,11 @@ def create_app(ctx: Context) -> FastAPI:
     def components():
         return component_health(ctx)
 
+    @app.get("/metrics", include_in_schema=False)
+    def metrics():
+        data = render_metrics(component_health(ctx), time.monotonic() - ctx.started)
+        return Response(data, media_type="text/plain; version=0.0.4; charset=utf-8")
+
     def camera(cam_id: str):
         cam = ctx.cameras.get(cam_id)
         if cam is None:
@@ -160,6 +166,7 @@ def create_app(ctx: Context) -> FastAPI:
         async def send_alerts():
             while True:
                 message = await q.get()
+                q.task_done()
                 if message is None:
                     return True
                 await asyncio.wait_for(ws.send_json(message), timeout=5)
