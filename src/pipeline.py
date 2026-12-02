@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from collections import deque
 from dataclasses import dataclass, field
 from typing import Callable, Deque, Dict, List, Optional, Tuple
@@ -55,6 +56,9 @@ class Pipeline:
         self.alerts: Deque[Alert] = deque(maxlen=history_capacity)
         self.listeners: List[Callable[[Alert], None]] = []
         self._lock = threading.Lock()
+        self._stats_lock = threading.Lock()
+        self._processing_errors = {"imu": 0, "classifier": 0, "track_capacity": 0}
+        self._last_processing_error = None
         handlers = {"listeners": self._notify_listeners}
         if store is not None:
             handlers["storage"] = store.add
@@ -85,13 +89,21 @@ class Pipeline:
     def _on_observation(self, obs: Observation) -> List[Event]:
         cam = obs.camera_id
         self.last_obs[cam] = obs
+        for key in [k for k, st in self.tracks.items() if k[0] == cam and obs.t - st.last_t > self.forget_s]:
+            del self.tracks[key]
+        active = sum(c == cam for c, _ in self.tracks)
         for p in obs.people:
-            st = self.tracks.setdefault((cam, p.track_id), TrackState())
+            key = (cam, p.track_id)
+            if key not in self.tracks:
+                if active >= 128:
+                    self._processing_failure("track_capacity")
+                    continue
+                self.tracks[key] = TrackState()
+                active += 1
+            st = self.tracks[key]
             st.buffer.add(obs.t, p)
             st.last_t = obs.t
             st.person, st.global_id, st.floor_xy_m = p.person_label, p.global_id, p.floor_xy_m
-        for key in [k for k, st in self.tracks.items() if k[0] == cam and obs.t - st.last_t > self.forget_s]:
-            del self.tracks[key]
         if obs.t < self.next_eval.get(cam, obs.t):
             return []
         self.next_eval[cam] = obs.t + self.hop_s
@@ -102,10 +114,21 @@ class Pipeline:
             f = features(st.buffer.window(obs.t, self.window_s), self.window_s)
             if f is None or f["coverage"] < 0.6:
                 continue
-            pred = ActionPrediction(camera_id=cam, track_id=tid, t_start=obs.t - self.window_s, t_end=obs.t,
-                                    probs=self.classifier.predict_proba(f))
-            st.label, st.probs = pred.label, pred.probs
-            fw = fuse(pred, self.sync.imu_peak(pred))
+            try:
+                pred = ActionPrediction(camera_id=cam, track_id=tid, t_start=obs.t - self.window_s, t_end=obs.t,
+                                        probs=self.classifier.predict_proba(f))
+                st.label, st.probs = pred.label, pred.probs
+            except Exception:
+                self._processing_failure("classifier")
+                # Не подтверждаем падение через пробел в невалидных окнах.
+                st.engine = FallEngine() if st.engine.state == "SUSPECTED" else st.engine
+                continue
+            try:
+                imu_peak = self.sync.imu_peak(pred)
+            except Exception:
+                self._processing_failure("imu")
+                imu_peak = None
+            fw = fuse(pred, imu_peak)
             st.fused = fw.model_dump()
             ev = st.engine.step(fw.t_end, fw.p_fall, fw.imu_peak, person=st.person, camera_id=cam,
                                 zone=self.zones.get(cam, "A"))
@@ -127,6 +150,19 @@ class Pipeline:
     def recent_alerts(self, limit: int = 10) -> List[Alert]:
         with self._lock:
             return list(self.alerts)[-limit:] if limit > 0 else []
+
+    def _processing_failure(self, kind: str) -> None:
+        with self._stats_lock:
+            self._processing_errors[kind] += 1
+            count = self._processing_errors[kind]
+            self._last_processing_error = time.monotonic()
+        if count == 1 or count % 100 == 0:
+            log.error("pipeline component failure: component=%s count=%d", kind, count)
+
+    def processing_status(self) -> dict:
+        with self._stats_lock:
+            recent = self._last_processing_error is not None and time.monotonic() - self._last_processing_error < 5
+            return {"status": "degraded" if recent else "healthy", "errors": dict(self._processing_errors)}
 
     def delivery_status(self) -> dict:
         return {name: sink.snapshot() for name, sink in self._sinks.items()}
