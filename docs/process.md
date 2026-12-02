@@ -39,13 +39,15 @@
 
 В Settings → Rules → Rulesets сохраняем действующее правило `main-protection`: Restrict updates, Restrict deletions и Block force pushes, Repository admin — Always allow.
 
-Для дополнительных проверок импортируйте [main-stage2.json](../.github/rulesets/main-stage2.json) как отдельный ruleset `main-quality`, не заменяя `main-protection`. В нём обязательны PR, одно независимое одобрение, закрытие обсуждений и успешные проверки GitHub Actions `test`, `docker`, `check`, `analyze` на актуальной ветке. Новые коммиты сбрасывают старые одобрения. CODEOWNERS автоматически приглашает владельцев кода на ревью; отдельное требование одобрения CODEOWNER не включаем, чтобы автор задачи мог получить ревью другого разработчика.
+Дополнительные проверки активированы 02.12.2026 отдельным ruleset [`main-quality`](https://github.com/chronopose/chronopose/rules/28543145), конфигурация — [main-stage2.json](../.github/rulesets/main-stage2.json). Правило `main-protection` сохранено. В нём обязательны PR, одно независимое одобрение, закрытие обсуждений и успешные проверки GitHub Actions `test`, `docker`, `check`, `analyze` на актуальной ветке. Новые коммиты сбрасывают старые одобрения. CODEOWNERS автоматически приглашает владельцев кода на ревью; отдельное требование одобрения CODEOWNER не включаем, чтобы автор задачи мог получить ревью другого разработчика.
 
 Исключение Repository admin — Always allow необходимо для прямого коммита бота ролей с токеном владельца. Администратор также технически может обойти проверки: в обычной работе руководитель сливает только зелёные и одобренные PR, не используя обход. Для запрета обхода проверок самому руководителю потребуется отдельная идентичность бота или изменение механизма обновления ролей.
 
 Бот ролей коммитит `ROLES.md` и `CODEOWNERS` в `main`. Для этого создайте окружение `roles-bot` (Settings → Environments), разрешите deployments только из ветки `main` (Selected branches and tags, тип Branch, шаблон main). Владелец создаёт fine-grained токен с Contents: read and write только для этого репозитория и сохраняет его как **environment secret** `ROLES_BOT_TOKEN` в `roles-bot`. Не добавляйте токен в repository secrets. Workflow claim-role использует только этот секрет. Изменения workflow и скриптов, выполняемых с токеном, проверяет руководитель перед слиянием.
 
 Проверяйте настройки окружения и фактическую запись бота в защищённую main при изменениях реестра или его генератора. Успешный запуск без изменений сам по себе не подтверждает право записи.
+
+Приёмка SCRUM-90 (02.12.2026): через GitHub API подтверждены Active и параметры трёх rulesets: main-protection (27021093), main-quality (28543145), release-tags (28543136). Фактическая запись бота в защищённую main подтверждена [коммитом bd5acaf](https://github.com/chronopose/chronopose/commit/bd5acaf12f721cf72f1312fc7d5e7663aaab584c). Исключение администратора сохраняется для бота.
 
 ## 4. Качество проверяет машина
 
@@ -78,7 +80,7 @@
 
 ## 8. Релизы
 
-Руководитель создаёт версионный тег на коммите из истории `main` после успешного CI. До первого релиза в Settings → Rules → Rulesets импортируйте [release-tags.json](../.github/rulesets/release-tags.json) как tag ruleset `release-tags`: Active, Include by pattern `v*`, Restrict creations, Restrict updates и Restrict deletions. Bypass — Repository admin, Always allow. Это не меняет правила рабочей ветки и бота ролей.
+Руководитель создаёт версионный тег на коммите из истории `main` после успешного CI. Правило [`release-tags`](https://github.com/chronopose/chronopose/rules/28543136) активировано 02.12.2026; конфигурация — [release-tags.json](../.github/rulesets/release-tags.json): Active, Include by pattern `v*`, Restrict creations, Restrict updates и Restrict deletions. Bypass — Repository admin, Always allow. Это не меняет правила рабочей ветки и бота ролей.
 
 ```bash
 git switch main
