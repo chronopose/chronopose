@@ -33,20 +33,15 @@
 
 Добавляйте ключ Jira в заголовок PR или имя ветки. Workflow `pr-hygiene` проверяет наличие ключа, а GitHub for Atlassian отображает данные GitHub в разделе «Разработка» карточки Jira. Для контрольной проверки откройте [SCRUM-20](https://chronopose.atlassian.net/browse/SCRUM-20) и сравните ссылку в разделе «Разработка» с [PR №12](https://github.com/chronopose/chronopose/pull/12). Связь подтверждена 29 ноября 2026 года.
 
-## 3. Защита ветки `main` — настроить один раз после публикации
+## 3. Защита ветки `main`
 
-GitHub → Settings → Rules → Rulesets → New ruleset → **Import a ruleset**: сейчас файл [`.github/rulesets/main-stage1.json`](../.github/rulesets/main-stage1.json), после разбора ролей — [`main-stage2.json`](../.github/rulesets/main-stage2.json) (задача SCRUM-90). Вручную то же самое, цель — `main`:
+Постоянные разработчики получают доступ Write и работают в отдельных ветках общего репозитория. Слияние в `main` выполняет руководитель после ревью и успешного CI.
 
-- Require a pull request before merging, 1 approval, Require review from Code Owners.
-- Require status checks to pass: `test` (workflow `ci`).
-- Block force pushes.
+В Settings → Rules → Rulesets для основной ветки действуют Restrict updates, Restrict deletions и Block force pushes. Repository admin находится в списке обхода. Для обязательных PR и проверок используется отдельное правило; исключение для автоматического коммита бота необходимо учитывать при настройке.
 
-Бот ролей коммитит `ROLES.md` и `CODEOWNERS` прямо в `main`. С включёнными правилами ему нужно право обхода. Варианты:
+Бот ролей коммитит `ROLES.md` и `CODEOWNERS` в `main`. Для этого создайте окружение `roles-bot` (Settings → Environments), разрешите deployments только из ветки `main` (Selected branches and tags, тип Branch, шаблон main). Владелец создаёт fine-grained токен с Contents: read and write только для этого репозитория и сохраняет его как **environment secret** `ROLES_BOT_TOKEN` в `roles-bot`. Не добавляйте токен в repository secrets. Workflow claim-role использует только этот секрет. Изменения workflow и скриптов, выполняемых с токеном, проверяет руководитель перед слиянием.
 
-1. Владелец репозитория создаёт fine-grained токен (Contents: read and write, только этот репозиторий) и кладёт его в секрет `ROLES_BOT_TOKEN`. Себя (Repository admin) добавляет в Bypass list правила.
-2. Не включать «Require a pull request» до тех пор, пока все пять ролей не будут разобраны.
-
-Проверьте после настройки: закройте тестовую задачу и посмотрите, обновился ли `ROLES.md`.
+Перед выдачей Write проверьте настройки окружения и успешное обновление ролей после принятия реальной задачи.
 
 ## 4. Качество проверяет машина
 
