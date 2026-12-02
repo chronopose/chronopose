@@ -15,6 +15,7 @@ class StorageProbe:
         self._stop = threading.Event()
         self._thread = None
         self._last = None
+        self._started = self.clock()
         self._ok = False
 
     def check_once(self):
@@ -36,6 +37,9 @@ class StorageProbe:
         if self.store is None or (self._thread is not None and self._thread.is_alive()):
             return
         self._stop.clear()
+        with self._lock:
+            self._started = self.clock()
+            self._last = None
         self._thread = threading.Thread(target=self._run, name="storage-probe", daemon=True)
         self._thread.start()
 
@@ -49,7 +53,8 @@ class StorageProbe:
             return {"status": "not_configured"}
         with self._lock:
             if self._last is None:
-                return {"status": "starting"}
+                age = max(0.0, self.clock() - self._started)
+                return {"status": "starting" if age <= 6 else "unavailable", "probe_age_s": round(age, 2)}
             age = max(0.0, self.clock() - self._last)
             return {"status": "healthy" if self._ok and age <= 6 else "unavailable",
                     "probe_age_s": round(age, 2)}
