@@ -39,7 +39,6 @@ class StorageProbe:
         self._stop.clear()
         with self._lock:
             self._started = self.clock()
-            self._last = None
         self._thread = threading.Thread(target=self._run, name="storage-probe", daemon=True)
         self._thread.start()
 
