@@ -57,6 +57,7 @@ class Pipeline:
         self.listeners: List[Callable[[Alert], None]] = []
         self._lock = threading.Lock()
         self._stats_lock = threading.Lock()
+        self._history_lock = threading.Lock()
         self._processing_errors = {"imu": 0, "classifier": 0, "track_capacity": 0}
         self._last_processing_error = None
         handlers = {"listeners": self._notify_listeners}
@@ -71,7 +72,8 @@ class Pipeline:
         with self._lock:
             events = self._on_observation(obs)
             pairs = [(ev, make_alert(ev)) for ev in events]
-            self.alerts.extend(alert for _, alert in pairs)
+            with self._history_lock:
+                self.alerts.extend(alert for _, alert in pairs)
         # Внешние потребители никогда не вызываются под блокировкой треков.
         for ev, alert in pairs:
             log.warning("event detected: event_id=%s camera=%s", ev.id, ev.camera_id)
@@ -148,7 +150,7 @@ class Pipeline:
             raise RuntimeError("one or more alert listeners failed")
 
     def recent_alerts(self, limit: int = 10) -> List[Alert]:
-        with self._lock:
+        with self._history_lock:
             return list(self.alerts)[-limit:] if limit > 0 else []
 
     def _processing_failure(self, kind: str) -> None:
