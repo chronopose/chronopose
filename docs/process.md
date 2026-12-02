@@ -37,11 +37,15 @@
 
 Постоянные разработчики получают доступ Write и работают в отдельных ветках общего репозитория. Слияние в `main` выполняет руководитель после ревью и успешного CI.
 
-В Settings → Rules → Rulesets для основной ветки действуют Restrict updates, Restrict deletions и Block force pushes. Repository admin находится в списке обхода. Для обязательных PR и проверок используется отдельное правило; исключение для автоматического коммита бота необходимо учитывать при настройке.
+В Settings → Rules → Rulesets сохраняем действующее правило `main-protection`: Restrict updates, Restrict deletions и Block force pushes, Repository admin — Always allow.
+
+Для дополнительных проверок импортируйте [main-stage2.json](../.github/rulesets/main-stage2.json) как отдельный ruleset `main-quality`, не заменяя `main-protection`. В нём обязательны PR, одно независимое одобрение, закрытие обсуждений и успешные проверки GitHub Actions `test`, `docker`, `check`, `analyze` на актуальной ветке. Новые коммиты сбрасывают старые одобрения. CODEOWNERS автоматически приглашает владельцев кода на ревью; отдельное требование одобрения CODEOWNER не включаем, чтобы автор задачи мог получить ревью другого разработчика.
+
+Исключение Repository admin — Always allow необходимо для прямого коммита бота ролей с токеном владельца. Администратор также технически может обойти проверки: в обычной работе руководитель сливает только зелёные и одобренные PR, не используя обход. Для запрета обхода проверок самому руководителю потребуется отдельная идентичность бота или изменение механизма обновления ролей.
 
 Бот ролей коммитит `ROLES.md` и `CODEOWNERS` в `main`. Для этого создайте окружение `roles-bot` (Settings → Environments), разрешите deployments только из ветки `main` (Selected branches and tags, тип Branch, шаблон main). Владелец создаёт fine-grained токен с Contents: read and write только для этого репозитория и сохраняет его как **environment secret** `ROLES_BOT_TOKEN` в `roles-bot`. Не добавляйте токен в repository secrets. Workflow claim-role использует только этот секрет. Изменения workflow и скриптов, выполняемых с токеном, проверяет руководитель перед слиянием.
 
-Перед выдачей Write проверьте настройки окружения и успешное обновление ролей после принятия реальной задачи.
+Проверяйте настройки окружения и фактическую запись бота в защищённую main при изменениях реестра или его генератора. Успешный запуск без изменений сам по себе не подтверждает право записи.
 
 ## 4. Качество проверяет машина
 
@@ -74,7 +78,7 @@
 
 ## 8. Релизы
 
-Руководитель создаёт версионный тег на коммите из истории `main` после успешного CI. До первого релиза в Settings → Rules → Rulesets создайте **New tag ruleset** с именем `release-tags`, Active, Include by pattern `v*`, Restrict creations, Restrict updates и Restrict deletions. Bypass — Repository admin, Always allow. Это не меняет правила рабочей ветки и бота ролей.
+Руководитель создаёт версионный тег на коммите из истории `main` после успешного CI. До первого релиза в Settings → Rules → Rulesets импортируйте [release-tags.json](../.github/rulesets/release-tags.json) как tag ruleset `release-tags`: Active, Include by pattern `v*`, Restrict creations, Restrict updates и Restrict deletions. Bypass — Repository admin, Always allow. Это не меняет правила рабочей ветки и бота ролей.
 
 ```bash
 git switch main
