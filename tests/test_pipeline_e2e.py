@@ -46,3 +46,125 @@ def test_imu_confirms_faster_than_video_alone():
     with_imu, _, _ = run(True)
     without, _, _ = run(False)
     assert with_imu[0]["t"] < without[0]["t"]
+
+
+def test_imu_failure_falls_back_to_video_and_recovers():
+    class FailOnceImu:
+        def __init__(self, receiver):
+            self.receiver = receiver
+            self.calls = 0
+
+        def impact(self, device, t_start, t_end):
+            self.calls += 1
+
+            if self.calls == 1:
+                raise RuntimeError("simulated IMU failure")
+
+            return self.receiver.impact(device, t_start, t_end)
+
+    bus = InMemoryBus()
+    receiver = ImuReceiver(clock=lambda: T0 + 30)
+
+    for sample in samples(
+        "imu_001",
+        t0=T0,
+        duration=14,
+        fall_at=FALL_AT + 0.3,
+    ):
+        receiver.add(sample)
+
+    flaky_imu = FailOnceImu(receiver)
+
+    got = []
+    bus.subscribe("cps/alerts", lambda topic, payload: got.append(payload))
+
+    store = Store("sqlite:///:memory:")
+
+    pipe = Pipeline(
+        bus=bus,
+        store=store,
+        imu=flaky_imu,
+        devices={"imu_001": "cam_01"},
+    )
+
+    for obs in demo_scene(t0=T0, fall_at=FALL_AT).frames(14, fps=15):
+        pipe.on_observation(obs)
+
+    assert pipe.processing_status()["errors"]["imu"] == 1
+    assert flaky_imu.calls > 1
+
+    assert len(got) == 1
+    assert got[0]["imu_confirmed"] is True
+    assert store.list()[0]["id"] == got[0]["event_id"]
+
+
+def test_persistent_imu_failure_falls_back_to_video():
+    class BrokenImu:
+        def __init__(self):
+            self.calls = 0
+
+        def impact(self, device, t_start, t_end):
+            self.calls += 1
+            raise RuntimeError("simulated persistent IMU failure")
+
+    bus = InMemoryBus()
+    broken_imu = BrokenImu()
+
+    got = []
+    bus.subscribe("cps/alerts", lambda topic, payload: got.append(payload))
+
+    store = Store("sqlite:///:memory:")
+
+    pipe = Pipeline(
+        bus=bus,
+        store=store,
+        imu=broken_imu,
+        devices={"imu_001": "cam_01"},
+    )
+
+    for obs in demo_scene(t0=T0, fall_at=FALL_AT).frames(14, fps=15):
+        pipe.on_observation(obs)
+
+    assert broken_imu.calls > 0
+    assert pipe.processing_status()["errors"]["imu"] > 0
+
+    # Падение всё равно обнаружено по видео
+    assert len(got) == 1
+    assert got[0]["imu_confirmed"] is None
+
+    # Событие сохранено
+    assert store.list()[0]["id"] == got[0]["event_id"]
+
+
+def test_imu_receiver_detects_offline_and_recovery():
+    first = next(
+        samples("imu_001", t0=T0, duration=14, fall_at=FALL_AT)
+    )
+
+    now = [first.t_server]
+    receiver = ImuReceiver(clock=lambda: now[0])
+
+    receiver.add(first)
+
+    assert receiver.online("imu_001") is True
+
+    # Имитируем отсутствие телеметрии более 2 секунд.
+    now[0] = first.t_server + 2.1
+
+    assert receiver.online("imu_001") is False
+    assert receiver.status()["imu_001"]["online"] is False
+
+    # Имитируем восстановление передачи данных.
+    recovered = first.model_copy(
+        update={
+            "sequence": first.sequence + 1,
+            "t_server": now[0] + 0.1,
+            "t_phone": first.t_phone + 0.1,
+        }
+    )
+
+    now[0] = recovered.t_server
+    receiver.add(recovered)
+
+    assert receiver.online("imu_001") is True
+    assert receiver.status()["imu_001"]["online"] is True
