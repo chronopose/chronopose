@@ -1,0 +1,81 @@
+{
+  "task": "SCRUM-62",
+  "dataset": "GMDC-SA24",
+  "evaluation_type": "video-level binary fall event detection",
+  "total_videos": 160,
+  "class_counts": {
+    "Fall": 79,
+    "ADL": 81
+  },
+  "video_sets_identical": true,
+  "models": {
+    "rules": {
+      "videos_evaluated": 160,
+      "processing_errors": 0,
+      "TP": 24,
+      "FN": 55,
+      "FP": 5,
+      "TN": 76,
+      "recall": 0.3038,
+      "precision": 0.8276,
+      "F1": 0.4444,
+      "accuracy": 0.625,
+      "false_alarm_rate": 0.0617
+    },
+    "random_forest": {
+      "videos_evaluated": 160,
+      "processing_errors": 0,
+      "TP": 30,
+      "FN": 49,
+      "FP": 5,
+      "TN": 76,
+      "recall": 0.3797,
+      "precision": 0.8571,
+      "F1": 0.5263,
+      "accuracy": 0.6625,
+      "false_alarm_rate": 0.0617
+    },
+    "gru": {
+      "videos_evaluated": 160,
+      "processing_errors": 0,
+      "TP": 32,
+      "FN": 47,
+      "FP": 30,
+      "TN": 51,
+      "recall": 0.4051,
+      "precision": 0.5161,
+      "F1": 0.4539,
+      "accuracy": 0.5188,
+      "false_alarm_rate": 0.3704
+    }
+  },
+  "training_data": {
+    "rules": "hand-crafted rules; no learned checkpoint",
+    "random_forest": "synthetic training scenes",
+    "gru": "synthetic training sequences"
+  },
+  "methodology": {
+    "pose_estimator": "YOLO26n-pose",
+    "target_sampling_fps": 15,
+    "imu_used": false,
+    "positive_video_definition": "At least one confirmed fall alert in the video",
+    "metrics_unit": "one decision per video"
+  },
+  "scope": {
+    "evaluated": [
+      "Rules",
+      "Random Forest",
+      "GRU"
+    ],
+    "not_evaluated": [
+      "ST-GCN"
+    ],
+    "note": "ST-GCN was excluded from the agreed experiment scope; no result is claimed for this model."
+  },
+  "limitations": [
+    "RF and GRU were trained on synthetic data.",
+    "GMDC-SA24 was used for external video-level evaluation.",
+    "Video-level metrics do not represent frame-level accuracy.",
+    "GRU evaluation reproduces the Pipeline temporal settings with a separate sequence inference path."
+  ]
+}
