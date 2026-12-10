@@ -14,7 +14,7 @@
 
 ```bash
 pip install -r requirements-dev.txt
-python -m src.app --synthetic          # пульт на http://localhost:8000, железо не нужно
+python -m src.app --synthetic
 ```
 
 Реальная система с телефонами и ESP32 — [docs/run.md](docs/run.md).
