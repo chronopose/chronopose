@@ -1,0 +1,16 @@
+{
+  "method": "Visual review of timestamped contact sheets at approximately 0.5-second spacing. Uncertain transitions and occluded intervals are left unlabeled. Intervals are end-exclusive.",
+  "records": [
+    {"dataset":"GMDCSA24","id":"Subject_1/ADL/01","intervals":[[0,0.5,4],[1.0,2.5,5],[3.0,8.0,6]]},
+    {"dataset":"GMDCSA24","id":"Subject_1/ADL/02","intervals":[[0,0.4,4],[0.6,1.9,5],[2.5,6.48,6]]},
+    {"dataset":"GMDCSA24","id":"Subject_1/ADL/04","intervals":[[0,1.0,6],[1.5,3.5,7],[4.0,5.5,4]]},
+    {"dataset":"GMDCSA24","id":"Subject_1/ADL/06","intervals":[[0,0.7,4],[3.0,11.98,4]],"activity":[[3.0,11.98,"reading"]]},
+    {"dataset":"GMDCSA24","id":"Subject_1/Fall/01","intervals":[[0,2.0,4],[3.0,4.2,1]]},
+    {"dataset":"GMDCSA24","id":"Subject_1/Fall/02","intervals":[[0,1.0,4],[1.5,2.55,1]]},
+    {"dataset":"Le2i","id":"Coffee_room_01/video_1","intervals":[[0.9,1.52,0],[1.98,2.42,1],[3.0,6.0,2]]},
+    {"dataset":"Le2i","id":"Coffee_room_01/video_2","intervals":[[1.0,4.0,0],[4.5,5.1,8],[6.0,7.0,0],[7.54,8.4,1],[9.0,12.0,2]]},
+    {"dataset":"Le2i","id":"Coffee_room_01/video_3","intervals":[[1.0,4.5,0],[5.0,6.0,8],[7.0,8.45,0],[9.0,9.85,1],[10.5,12.0,2]]},
+    {"dataset":"Le2i","id":"Coffee_room_01/video_14","intervals":[[0.5,1.52,0],[2.0,2.55,1],[3.0,7.0,2]]},
+    {"dataset":"Le2i","id":"Coffee_room_01/video_15","intervals":[[0.5,1.52,0],[2.0,2.55,1],[3.0,5.5,2]]}
+  ]
+}
