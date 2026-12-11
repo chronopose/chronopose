@@ -1,11 +1,12 @@
 """Replay the released online classifier and count missing tracks as missed answers."""
 import json
 import sys
+
 import numpy as np
 from four_action_tracks import ROOT, records, track
 
 sys.path.insert(0, str(ROOT / "desktop"))
-from action_head import ActionHead, NAMES
+from action_head import NAMES, ActionHead
 
 
 def evaluate():
