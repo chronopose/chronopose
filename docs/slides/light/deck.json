@@ -1,6 +1,9 @@
 {
   "v": 4,
-  "createdOnFiles": { "v": 1, "at": "2026-11-10T12:00:00Z" },
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-10T12:00:00Z"
+  },
   "lists": "css",
   "title": "Детекция ключевых точек и классификация поведения в КФС",
   "cover": "cover",
@@ -33,31 +36,65 @@
     "experiments",
     "risks",
     "results",
+    "history",
+    "actual-architecture",
+    "cv-comparison",
+    "cv-decision",
+    "ml-states",
+    "ml-falls",
+    "iot-results",
+    "web-results",
+    "desktop-release",
+    "goal-audit",
+    "publications",
     "final"
   ],
   "sections": {
-    "s1": { "description": "Постановка: тема, проблема, актуальность, цель и границы проекта", "start": "cover" },
-    "s2": { "description": "Методы: от ключевых точек к семантическим оповещениям", "start": "pipeline" },
-    "s3": { "description": "Архитектура, техническое задание и целевые показатели", "start": "architecture" },
-    "s4": { "description": "Два трека работ, роли в команде и дорожная карта", "start": "tracks" },
-    "s5": { "description": "Эксперименты, риски и ожидаемые результаты", "start": "experiments" }
+    "s1": {
+      "description": "Постановка: тема, проблема, актуальность, цель и границы проекта",
+      "start": "cover"
+    },
+    "s2": {
+      "description": "Методы: от ключевых точек к семантическим оповещениям",
+      "start": "pipeline"
+    },
+    "s3": {
+      "description": "Архитектура, техническое задание и целевые показатели",
+      "start": "architecture"
+    },
+    "s4": {
+      "description": "Два трека работ, роли в команде и дорожная карта",
+      "start": "tracks"
+    },
+    "s5": {
+      "description": "Эксперименты, риски и ожидаемые результаты",
+      "start": "experiments"
+    },
+    "s6": {
+      "description": "Ход работы, фактическая архитектура и измеренные результаты по ролям",
+      "start": "history"
+    },
+    "s7": {
+      "description": "Итоги, публикации, дальнейшая проверка",
+      "start": "goal-audit"
+    }
   },
   "faces": {
     "sofia-sans-extra-condensed": {
       "family": "Sofia Sans Extra Condensed",
-      "href": "https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@400..900&display=swap"
+      "href": "assets/fonts/sofia-sans-extra-condensed.css"
     },
     "old-standard-tt": {
       "family": "Old Standard TT",
-      "href": "https://fonts.googleapis.com/css2?family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap"
+      "href": "assets/fonts/old-standard-tt.css"
     },
     "martian-mono": {
       "family": "Martian Mono",
-      "href": "https://fonts.googleapis.com/css2?family=Martian+Mono:wght@300..700&display=swap"
+      "href": "assets/fonts/martian-mono.css"
     },
     "golos-text": {
       "family": "Golos Text",
-      "href": "https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&display=swap"
+      "href": "assets/fonts/golos-text.css"
     }
   },
   "designSystems": []
