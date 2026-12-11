@@ -1,8 +1,9 @@
 """Choose causal logit smoothing using validation clips and score the fixed setting."""
 import json
 import sys
+
 import numpy as np
-from four_action_tracks import ROOT, records, track, features
+from four_action_tracks import ROOT, features, records, track
 
 sys.path.insert(0, str(ROOT / "desktop"))
 from action_head import ActionHead

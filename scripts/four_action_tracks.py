@@ -1,10 +1,11 @@
 """Build timestamp-aligned features and four-state labels from source pose tracks."""
 import csv
+import hashlib
 import json
 import sys
-import hashlib
 from collections import defaultdict
 from pathlib import Path
+
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,7 +31,10 @@ def records():
         key = r["dataset"], r["id"]
         assert groups.setdefault((r["dataset"],r["group"]),r["split"]) == r["split"]
         assert key not in reviewed or r["split"] == "train"
-        yield "real_"+r["split"], real/"poses"/r["cache"], reviewed.get(key, annotations[key]), r["dataset"], r["sha256"]
+        yield (
+            "real_"+r["split"], real/"poses"/r["cache"], reviewed.get(key, annotations[key]),
+            r["dataset"], r["sha256"],
+        )
     for split in ("train", "val", "test"):
         for r in csv.DictReader((ANN/f"splits/syn/random/{split}.csv").open()):
             key = r["path"]

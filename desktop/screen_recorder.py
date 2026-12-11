@@ -1,8 +1,10 @@
 """ChronoPose portable screen recorder for Windows."""
 import csv
 import ctypes
-import os
 import queue
+
+# The portable launcher uses Python isolated mode.
+import sys
 import threading
 import time
 import tkinter as tk
@@ -14,8 +16,6 @@ import cv2
 import numpy as np
 from PIL import Image, ImageGrab, ImageTk
 
-# The portable launcher uses Python isolated mode.
-import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pose_overlay import Detector
 
@@ -122,7 +122,8 @@ class App:
         self.title = tk.Label(root, text="Захват экрана", font=("Segoe UI", 21, "bold"), bg="#12212e", fg="white")
         self.title.pack(anchor="w", padx=20, pady=(16, 5))
         self.status = tk.StringVar(value="Выберите участок экрана, на котором видно человека.")
-        tk.Label(root, textvariable=self.status, bg="#12212e", fg="#bcd4df", font=("Segoe UI", 11)).pack(anchor="w", padx=20)
+        tk.Label(root, textvariable=self.status, bg="#12212e", fg="#bcd4df",
+                 font=("Segoe UI", 11)).pack(anchor="w", padx=20)
         self.events = queue.SimpleQueue()
         self.frame = None
         self.view = tk.Canvas(root, bg="#09141e", highlightthickness=0)
@@ -140,7 +141,8 @@ class App:
         self.dest = ttk.Button(bar, text="Папка сохранения…", command=self.pick_folder)
         self.dest.pack(side="right", padx=3, ipady=5)
         self.output = tk.StringVar(value=str(self.folder))
-        tk.Label(root, textvariable=self.output, anchor="w", bg="#12212e", fg="#c1d5e0", wraplength=680).pack(anchor="w", padx=20, pady=10)
+        tk.Label(root, textvariable=self.output, anchor="w", bg="#12212e", fg="#c1d5e0",
+                 wraplength=680).pack(anchor="w", padx=20, pady=10)
         self.journal_toggle = ttk.Button(root, text="Показать журнал", command=self.toggle_journal)
         self.journal_toggle.pack(anchor="w", padx=20, pady=(0, 8))
         self.journal = ttk.Frame(root)
@@ -195,7 +197,8 @@ class App:
         win.geometry(f"{w}x{h}+0+0")
         canvas = tk.Canvas(win, cursor="crosshair", bg="#07121f", highlightthickness=0)
         canvas.pack(fill="both", expand=True)
-        canvas.create_text(w//2, 55, text="Обведите область мышью   ·   Esc — отмена", fill="white", font=("Segoe UI", 20, "bold"))
+        canvas.create_text(w//2, 55, text="Обведите область мышью   ·   Esc — отмена",
+                           fill="white", font=("Segoe UI", 20, "bold"))
         win.update_idletasks()
         user.SetWindowPos(user.GetParent(win.winfo_id()), -1, x, y, w, h, 0x0040)
         point = []
@@ -211,19 +214,20 @@ class App:
         def drag(e):
             if point:
                 canvas.delete("selection")
-                canvas.create_rectangle(point[0]-x, point[1]-y, e.x_root-x, e.y_root-y, outline="white", width=4, tags="selection")
+                canvas.create_rectangle(point[0]-x, point[1]-y, e.x_root-x, e.y_root-y,
+                                        outline="white", width=4, tags="selection")
 
         def up(e):
             if not point:
                 return
-            l, r = sorted((point[0], e.x_root))
+            left, r = sorted((point[0], e.x_root))
             t, b = sorted((point[1], e.y_root))
-            r -= (r-l) % 2
+            r -= (r-left) % 2
             b -= (b-t) % 2
-            if r-l >= 16 and b-t >= 16:
-                self.area = (l, t, r, b)
+            if r-left >= 16 and b-t >= 16:
+                self.area = (left, t, r, b)
                 self.run.configure(state="normal")
-                self.status.set(f"Область {r-l} × {b-t} пикс.   ·   Готово к записи")
+                self.status.set(f"Область {r-left} × {b-t} пикс.   ·   Готово к записи")
             else:
                 self.status.set("Выберите область не меньше 16 × 16 пикс.")
             finish()
@@ -245,7 +249,8 @@ class App:
         self.end.configure(state="normal")
         self.status.set("Запускается запись…")
         self.output.set(str(self.folder))
-        threading.Thread(target=record, args=(self.area, self.folder, self.stop_event, self.preview, self.result, self.events)).start()
+        threading.Thread(target=record, args=(self.area, self.folder, self.stop_event,
+                                              self.preview, self.result, self.events)).start()
 
     def stop(self):
         if self.stop_event:

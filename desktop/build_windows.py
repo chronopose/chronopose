@@ -26,7 +26,10 @@ def build(out):
     for name in ("Lib", "DLLs", "tcl"):
         shutil.copytree(base / name, rt / name, ignore=skip)
     site = Path(sys.prefix) / "Lib/site-packages"
-    for pattern in ("numpy", "numpy.libs", "PIL", "cv2", "numpy-*.dist-info", "opencv_python_headless-*.dist-info", "pillow-*.dist-info"):
+    for pattern in (
+        "numpy", "numpy.libs", "PIL", "cv2", "numpy-*.dist-info",
+        "opencv_python_headless-*.dist-info", "pillow-*.dist-info",
+    ):
         for item in site.glob(pattern):
             shutil.copytree(item, rt / "Lib/site-packages" / item.name, ignore=skip)
     dml = ROOT / "data/venv-dml/Lib/site-packages"

@@ -1,5 +1,6 @@
 """Four-class online classifier for one tracked person's COCO keypoints."""
 from pathlib import Path
+
 import numpy as np
 from four_pose import features
 

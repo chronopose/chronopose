@@ -1,0 +1,215 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#EFEBE1"><meta name="description" content="Исследуется выбор детектора ключевых
+точек с учётом задержки, окклюзий и сохранения идентичности. На
+опубликованных испытаниях 200 областей WILDTRACK YOLO26n быстрее
+OpenPifPaf K16 по медиане в 3,48 раза, а RTMPose показывает меньшую
+потерю уверенных суставов. При этом OpenPifPaf имеет меньший показатель
+дрожания. Результаты реидентификации не подтверждают её пользу в текущем
+конвейере."><title>Сравнение детекторов поз и анализ устойчивости трекинга
+в ChronoPose — ChronoPose</title><link rel="stylesheet" href="../assets/site.css"><link rel="stylesheet" href="publications.css"></head><body><a class="skip" href="#content">Перейти к содержанию</a><header class="masthead wrap"><a class="wordmark" href="../" aria-label="ChronoPose — главная">chrono<span>pose</span></a><nav aria-label="Главная навигация"><a href="../#methods">Методы</a><a href="../#team">Команда</a><a href="../#results">Результаты</a><a href="./index.html" aria-current="page">Статьи</a><a href="../#demo">Демо</a></nav><a class="source" href="https://github.com/chronopose/chronopose">GitHub</a></header><main id="content" class="wrap" tabindex="-1"><p class="breadcrumbs"><a href="../">Главная</a> / <a href="index.html">Статьи</a> / CV</p><header class="paper-header"><p class="eyebrow">Исследование 02 / 05 · CV</p><h1>Сравнение детекторов поз и анализ устойчивости трекинга
+в ChronoPose</h1><p class="paper-meta">Компьютерное зрение · 12.12.2026 · 4 мин чтения · предварительная версия</p><p class="caption">Владелец роли: <a href="https://github.com/chronopose">@chronopose</a> (авторство подлежит согласованию)</p><div class="actions"><a class="button primary" href="downloads/CV.pdf" download>Скачать PDF ↓</a><a class="button" href="downloads/CV.pdf" target="_blank" rel="noopener">Открыть PDF ↗</a><a class="button" href="downloads/CV.tex" download>LaTeX ↓</a></div></header><div class="reading-grid"><aside class="contents"><p class="eyebrow">Содержание</p><ol><li><a href="#section-1">Цель и критерии выбора</a></li><li><a href="#section-2">Экспериментальная методика</a></li><li><a href="#section-3">Результаты визуального
+контура</a></li><li><a href="#section-4">Обоснование
+выбора размерности и гибридизации</a></li><li><a href="#section-5">Ограничения и следующий
+эксперимент</a></li><li><a href="#section-6">Заключение</a></li><li><a href="#section-7">Источники
+(12.12.2026)</a></li></ol><p class="caption">Формулы, таблицы и рисунки доступны прямо на странице.</p></aside><article class="paper-text" aria-label="Полный текст статьи">
+<p><strong>Аннотация.</strong> Исследуется выбор детектора ключевых
+точек с учётом задержки, окклюзий и сохранения идентичности. На
+опубликованных испытаниях 200 областей WILDTRACK YOLO26n быстрее
+OpenPifPaf K16 по медиане в 3,48 раза, а RTMPose показывает меньшую
+потерю уверенных суставов. При этом OpenPifPaf имеет меньший показатель
+дрожания. Результаты реидентификации не подтверждают её пользу в текущем
+конвейере.</p>
+<p><strong>Ключевые слова:</strong> оценка позы, YOLO26, OpenPifPaf,
+RTMPose, ByteTrack, окклюзия.</p>
+<p class="evidence-note"><em>Статус: подготовлено по публичным материалам проекта и локальному
+аналитическому пересчёту. Владение ролью не подтверждает индивидуальное
+авторство всех артефактов. ФИО и вклад авторов подлежат согласованию
+перед сдачей.</em></p>
+<h2 id="section-1">Цель и критерии выбора</h2>
+<p>В исходной постановке определение позы служит входом временного
+классификатора, а не самостоятельной конечной целью. Требуется выбрать
+компромисс между качеством скелета, непрерывностью трека и
+вычислительной нагрузкой. YOLO формирует экземпляры с суставами в одном
+проходе; OpenPifPaf использует композиционные поля и сборку скелетов;
+RTMPose в данном сравнении обрабатывает заранее выделенного человека.
+Поэтому одинаковый размер выходного скелета не обеспечивает одинакового
+распределения ошибок.</p>
+<h2 id="section-2">Экспериментальная методика</h2>
+<p>Согласно протоколу SCRUM-32 [4], использовано 200 областей людей
+WILDTRACK, камеры C1 и C2, размер
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>160</mn><mo>×</mo><mn>256</mn></mrow><annotation encoding="application/x-tex">160\times256</annotation></semantics></math>
+px. Для теста окклюзий применена маска
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>70</mn><mo>×</mo><mn>95</mn></mrow><annotation encoding="application/x-tex">70\times95</annotation></semantics></math>
+px. Уверенный сустав имеет оценку не ниже 0,3. Дрожание измерено после
+сдвига кадра на 4 px и компенсации смещения. Это метрика
+согласованности, а не анатомической точности. Прогрев исключён, но
+CPU-бэкенды и условия нагрузки неодинаковы; OpenPifPaf работал в
+контейнере с двумя потоками.</p>
+<div class="center">
+<div aria-label="Таблица исследования" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Модель</th>
+<th style="text-align: right;">P50, мс</th>
+<th style="text-align: right;">P95, мс</th>
+<th style="text-align: right;">Пропуски</th>
+<th style="text-align: right;">Дрожание, px</th>
+<th style="text-align: right;">Потеря, %</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">YOLO26n</td>
+<td style="text-align: right;">42,95</td>
+<td style="text-align: right;">121,81</td>
+<td style="text-align: right;">12/200</td>
+<td style="text-align: right;">1,75</td>
+<td style="text-align: right;">22,59</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RTMPose-s</td>
+<td style="text-align: right;">11,70</td>
+<td style="text-align: right;">14,60</td>
+<td style="text-align: right;">3/200</td>
+<td style="text-align: right;">1,63</td>
+<td style="text-align: right;">9,51</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">OpenPifPaf K16</td>
+<td style="text-align: right;">149,57</td>
+<td style="text-align: right;">353,01</td>
+<td style="text-align: right;">21/200</td>
+<td style="text-align: right;">0,83</td>
+<td style="text-align: right;">25,55</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<p>Потеря суставов рассчитывается как число уверенных точек, исчезнувших
+после маскирования, делённое на число исходно уверенных точек. Отношение
+медиан
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>149.57</mn><mi>/</mi><mn>42.95</mn><mo>=</mo><mn>3.48</mn></mrow><annotation encoding="application/x-tex">149.57/42.95=3.48</annotation></semantics></math>
+относится только к данному диагностическому протоколу. OpenPifPaf имеет
+меньшую нестабильность координат (0,83 px против 1,75 px), но больше
+пропусков областей. RTMPose нельзя объявлять победителем сквозного
+многопользовательского конвейера без учёта стоимости детектора
+рамок.</p>
+<h2 id="section-3">Результаты визуального
+контура</h2>
+<div class="center">
+<figure class="article-figure"><img alt="Рис. 1. Задержка и потери суставов: пересчёт опубликованного
+SCRUM-32." decoding="async" loading="lazy" src="figures/cv.png"/><figcaption>Рис. 1. Задержка и потери суставов: пересчёт опубликованного
+SCRUM-32.</figcaption></figure>
+</div>
+<div class="center">
+<figure class="article-figure"><img alt="Рис. 2. Снимок локального аудита чисел (инференс заново не
+запускался)." decoding="async" loading="lazy" src="figures/cv_audit.png"/><figcaption>Рис. 2. Снимок локального аудита чисел (инференс заново не
+запускался).</figcaption></figure>
+</div>
+<p>На RTX 2050 YOLO26n + ByteTrack на 100 полных кадрах WILDTRACK
+показали 28,3 кадра/с; медиана 34,3 мс и P95 44,9 мс. Замер не включает
+классификацию, доставку и декодирование JPEG [4]. Следовательно, он не
+доказывает выполнение полного бюджета задержки для двух потоков.
+Отдельно исследован Re-ID на 100 временных отметках с переключениями
+ракурса:</p>
+<div class="center">
+<div aria-label="Таблица исследования" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Конфигурация</th>
+<th style="text-align: right;">IDF1</th>
+<th style="text-align: right;">HOTA</th>
+<th style="text-align: right;">DetA</th>
+<th style="text-align: right;">AssA</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">ByteTrack</td>
+<td style="text-align: right;">23,04</td>
+<td style="text-align: right;">16,57</td>
+<td style="text-align: right;">12,16</td>
+<td style="text-align: right;">23,08</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">+ OSNet</td>
+<td style="text-align: right;">20,84</td>
+<td style="text-align: right;">15,24</td>
+<td style="text-align: right;">12,24</td>
+<td style="text-align: right;">19,53</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">+ направленные окна</td>
+<td style="text-align: right;">19,69</td>
+<td style="text-align: right;">14,49</td>
+<td style="text-align: right;">12,25</td>
+<td style="text-align: right;">17,75</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<p>Падение IDF1 на 3,35 п.п. при добавлении обоих механизмов и почти
+неизменная DetA показывают ухудшение ассоциации в этом протоколе. Это не
+доказывает общую непригодность OSNet: на границах переключения детектор
+часто не давал совпадающих с эталоном рамок.</p>
+<h2 id="section-4">Обоснование
+выбора размерности и гибридизации</h2>
+<p>Публичные COCO Pose AP из ранее подготовленной сравнительной статьи:
+YOLO26m – 68,8%, L – 70,4%, X – 71,6%; OpenPifPaf K30 – 71,8%. Задержки
+YOLO измерены на T4 TensorRT, а показатели OpenPifPaf получены в иных
+условиях [5,6]. Прирост L над M составляет 1,6 п.п., X над L – 1,2 п.п.
+Поэтому L является разумной рабочей гипотезой для ограниченных
+вычислительных ресурсов, но превосходство над K30 не установлено на
+одном оборудовании.</p>
+<p>Если базовое покрытие равно
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+и альтернативная модель правильно восстанавливает долю
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
+пропусков, идеальное покрытие каскада
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>h</mi></msub><mo>=</mo><mi>C</mi><mo>+</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>C</mi><mo form="postfix" stretchy="true">)</mo></mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">C_h=C+(1-C)r</annotation></semantics></math>.
+Реальная система дополнительно теряет качество из-за ошибок триггера и
+неверных ID. При
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>0.814</mn></mrow><annotation encoding="application/x-tex">C=0.814</annotation></semantics></math>
+(исторически сообщённая, не проверенная здесь величина) и целевом
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>h</mi></msub><mo>=</mo><mn>0.95</mn></mrow><annotation encoding="application/x-tex">C_h=0.95</annotation></semantics></math>
+требуется
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>≥</mo><mn>0.7312</mn></mrow><annotation encoding="application/x-tex">r\ge 0.7312</annotation></semantics></math>.
+Это расчётный ориентир, не наблюдение. Отсутствие первичных логов
+гибрида не является доказательством его провала.</p>
+<h2 id="section-5">Ограничения и следующий
+эксперимент</h2>
+<p>Необходим бенчмарк YOLO26m/L, OpenPifPaf K16/K30 и RTMPose с
+детектором на одинаковых полных кадрах, фиксированной конфигурации
+трекера, одинаковом оборудовании и версионированной модели
+классификации. Сравнивать следует OKS AP по анатомической разметке,
+coverage, IDF1, HOTA, сквозной event recall и P95 задержки. Отдельные
+страты: число людей, видимость суставов, масштаб, падение и обычные
+действия. При смене детектора нужно измерить качество фиксированного
+классификатора, затем отдельно проверить эффект его переобучения.
+Отрицательные результаты текущего Re-ID следует сохранить как исходную
+точку, не подбирать пороги на финальном тесте.</p>
+<h2 id="section-6">Заключение</h2>
+<p>Эксперименты демонстрируют реальные компромиссы: скорость,
+устойчивость суставов и качество ассоциации не совпадают. YOLO
+обоснована как интегрированная базовая технология, но выбор версии L по
+сквозным метрикам ещё не верифицирован. Научный результат состоит в
+выявлении этих ограничений и измеренных различий, а не в утверждении
+универсального превосходства одной модели.</p>
+<h2 class="unnumbered" id="section-7">Источники
+(12.12.2026)</h2>
+<ol>
+<li><p>Реестр ролей ChronoPose. <a href="https://raw.githubusercontent.com/chronopose/chronopose/main/ROLES.md">Электронный
+источник</a>.</p></li>
+<li><p>Первоначальная презентация. <a href="https://chronopose.github.io/chronopose/slides/light/">Электронный
+источник</a>.</p></li>
+<li><p>MVP и критерии приёмки. <a href="https://raw.githubusercontent.com/chronopose/chronopose/main/docs/mvp.md">Электронный
+источник</a>.</p></li>
+<li><p>Протоколы и результаты CV. <a href="https://raw.githubusercontent.com/chronopose/chronopose/main/docs/vision.md">Электронный
+источник</a>.</p></li>
+<li><p>Ultralytics, YOLO26 pose. <a href="https://docs.ultralytics.com/tasks/pose/">Электронный
+источник</a>.</p></li>
+<li><p>OpenPifPaf, документация и COCO benchmarks. <a href="https://openpifpaf.github.io/intro.html">Электронный
+источник</a>.</p></li>
+<li><p>JSON результатов CV. <a href="https://raw.githubusercontent.com/chronopose/chronopose/main/eval/vision/results.json">Электронный
+источник</a>.</p></li>
+</ol>
+</article></div><div class="article-paging"><a href="dm.html">← DM</a><a href="ml.html">ML →</a></div></main><footer class="wrap footer"><a class="wordmark" href="../">chronopose</a><p>Видеть позу. Понимать действие. Оповещать словами.</p><a href="https://github.com/chronopose/chronopose">Исходный код и документация</a></footer></body></html>
