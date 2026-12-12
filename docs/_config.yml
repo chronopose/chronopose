@@ -1,0 +1,13 @@
+baseurl: /chronopose
+
+collections:
+  articles:
+    output: true
+    permalink: /articles/research/:name/
+
+defaults:
+  - scope:
+      path: ""
+      type: articles
+    values:
+      layout: research-article
