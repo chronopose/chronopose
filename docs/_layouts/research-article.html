@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#EFEBE1">
+  {% if page.summary %}<meta name="description" content="{{ page.summary | escape }}">{% endif %}
+  <title>{{ page.title | escape }} — ChronoPose</title>
+  <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/articles/publications.css' | relative_url }}">
+</head>
+<body>
+  <a class="skip" href="#content">Перейти к содержанию</a>
+  <header class="masthead wrap">
+    <a class="wordmark" href="{{ '/' | relative_url }}" aria-label="ChronoPose — главная">chrono<span>pose</span></a>
+    <nav aria-label="Главная навигация">
+      <a href="{{ '/#methods' | relative_url }}">Методы</a>
+      <a href="{{ '/#team' | relative_url }}">Команда</a>
+      <a href="{{ '/#results' | relative_url }}">Результаты</a>
+      <a href="{{ '/articles/' | relative_url }}">Статьи</a>
+      <a href="{{ '/#demo' | relative_url }}">Демо</a>
+    </nav>
+    <a class="source" href="https://github.com/chronopose/chronopose">GitHub</a>
+  </header>
+  <main id="content" class="wrap" tabindex="-1">
+    <p class="breadcrumbs"><a href="{{ '/articles/' | relative_url }}">Статьи</a> / {{ page.title | escape }}</p>
+    <article>
+      <header class="paper-header">
+        {% if page.track %}<p class="eyebrow">{{ page.track | escape }}</p>{% endif %}
+        <h1>{{ page.title | escape }}</h1>
+        {% if page.summary %}<p class="lead">{{ page.summary | escape }}</p>{% endif %}
+        {% if page.author or page.date %}
+        <p class="paper-meta">
+          {% if page.author %}{{ page.author | escape }}{% endif %}
+          {% if page.author and page.date %} · {% endif %}
+          {% if page.date %}<time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: '%d.%m.%Y' }}</time>{% endif %}
+        </p>
+        {% endif %}
+        {% if page.pdf %}<div class="actions"><a class="button" href="{{ page.pdf | relative_url | escape }}">Открыть PDF ↗</a></div>{% endif %}
+      </header>
+      <div class="paper-text markdown-article">{{ content }}</div>
+    </article>
+    <div class="article-paging"><a href="{{ '/articles/' | relative_url }}">← К каталогу статей</a></div>
+  </main>
+  <footer class="wrap footer">
+    <a class="wordmark" href="{{ '/' | relative_url }}">chronopose</a>
+    <a href="https://github.com/chronopose/chronopose">Исходный код и документация</a>
+  </footer>
+</body>
+</html>
