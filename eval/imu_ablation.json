@@ -1,0 +1,75 @@
+{
+  "task": "SCRUM-63",
+  "experiment": "IMU contribution and source failure",
+  "data_domain": "synthetic",
+  "video": {
+    "duration_s": 14.0,
+    "fps": 15,
+    "fall_start_s": 6.0,
+    "note": "Synthetic integration test; not a physical phone/ESP32 failure test."
+  },
+  "scenarios": [
+    {
+      "scenario": "imu_available",
+      "description": "Работающий IMU передаёт синтетические показания.",
+      "alerts": 1,
+      "detected": true,
+      "imu_confirmed": true,
+      "latency_s": 1.4667,
+      "imu_errors": 0,
+      "stored_events": 1,
+      "passed": true
+    },
+    {
+      "scenario": "imu_no_data",
+      "description": "IMU-приёмник доступен, но телеметрия в окно не поступает.",
+      "alerts": 1,
+      "detected": true,
+      "imu_confirmed": null,
+      "latency_s": 2.0,
+      "imu_errors": 0,
+      "stored_events": 1,
+      "passed": true
+    },
+    {
+      "scenario": "imu_transient_failure",
+      "description": "Первый запрос IMU завершается ошибкой, следующие успешны.",
+      "alerts": 1,
+      "detected": true,
+      "imu_confirmed": true,
+      "latency_s": 1.4667,
+      "imu_errors": 1,
+      "stored_events": 1,
+      "imu_queries": 48,
+      "passed": true
+    },
+    {
+      "scenario": "imu_persistent_failure",
+      "description": "Каждый запрос IMU завершается ошибкой; видео должно продолжать работу.",
+      "alerts": 1,
+      "detected": true,
+      "imu_confirmed": null,
+      "latency_s": 2.0,
+      "imu_errors": 48,
+      "stored_events": 1,
+      "imu_queries": 48,
+      "passed": true
+    },
+    {
+      "scenario": "telemetry_offline_and_recovery",
+      "description": "После 2.1 с без телеметрии статус offline; после нового образца статус online.",
+      "offline_after_s": 2.1,
+      "online_initial": true,
+      "online_after_timeout": false,
+      "online_after_recovery": true,
+      "passed": true
+    }
+  ],
+  "summary": {
+    "scenarios_total": 5,
+    "scenarios_passed": 5,
+    "all_passed": true,
+    "imu_enabled_latency_s": 1.4667,
+    "video_only_latency_s": 2.0
+  }
+}
