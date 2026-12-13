@@ -1,0 +1,162 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#EFEBE1"><meta name="description" content="Рассматривается соответствие архитектуры
+ChronoPose исходному сценарию обнаружения падения. Анализируется позднее
+слияние видеоданных и IMU, устойчивость доставки и ограничения
+интеграции. На основе опубликованной базовой проверки и независимой
+детерминированной модели правил показано, что подтверждение IMU ускоряет
+реакцию, но при фиксированных порогах не подавляет ложные
+видеотревоги."><title>Модульная архитектура и событийная логика
+киберфизической системы обнаружения падений — ChronoPose</title><link rel="stylesheet" href="../assets/site.css"><link rel="stylesheet" href="publications.css"></head><body><a class="skip" href="#content">Перейти к содержанию</a><header class="masthead wrap"><a class="wordmark" href="../" aria-label="ChronoPose — главная">chrono<span>pose</span></a><nav aria-label="Главная навигация"><a href="../#methods">Методы</a><a href="../#team">Команда</a><a href="../#results">Результаты</a><a href="./index.html" aria-current="page">Статьи</a><a href="../#demo">Демо</a></nav><a class="source" href="https://github.com/chronopose/chronopose">GitHub</a></header><main id="content" class="wrap" tabindex="-1"><p class="breadcrumbs"><a href="../">Главная</a> / <a href="index.html">Статьи</a> / DM</p><header class="paper-header"><p class="eyebrow">Исследование 01 / 05 · DM</p><h1>Модульная архитектура и событийная логика
+киберфизической системы обнаружения падений</h1><p class="paper-meta">Архитектура и интеграция · 12.12.2026 · 4 мин чтения · предварительная версия</p><p class="caption">Владелец роли: <a href="https://github.com/chronopose">@chronopose</a> (авторство подлежит согласованию)</p><div class="actions"><a class="button primary" href="downloads/DM.pdf" download>Скачать PDF ↓</a><a class="button" href="downloads/DM.pdf" target="_blank" rel="noopener">Открыть PDF ↗</a><a class="button" href="downloads/DM.tex" download>LaTeX ↓</a></div></header><div class="reading-grid"><aside class="contents"><p class="eyebrow">Содержание</p><ol><li><a href="#section-1">Постановка задачи</a></li><li><a href="#section-2">Метод и архитектура</a></li><li><a href="#section-3">Проверка алгоритма слияния</a></li><li><a href="#section-4">Результаты и контрпример</a></li><li><a href="#section-5">Обсуждение и ограничения</a></li><li><a href="#section-6">Заключение</a></li><li><a href="#section-7">Источники
+(12.12.2026)</a></li></ol><p class="caption">Формулы, таблицы и рисунки доступны прямо на странице.</p></aside><article class="paper-text" aria-label="Полный текст статьи">
+<p><strong>Аннотация.</strong> Рассматривается соответствие архитектуры
+ChronoPose исходному сценарию обнаружения падения. Анализируется позднее
+слияние видеоданных и IMU, устойчивость доставки и ограничения
+интеграции. На основе опубликованной базовой проверки и независимой
+детерминированной модели правил показано, что подтверждение IMU ускоряет
+реакцию, но при фиксированных порогах не подавляет ложные
+видеотревоги.</p>
+<p><strong>Ключевые слова:</strong> киберфизические системы, позднее
+слияние, конечный автомат, отказоустойчивость.</p>
+<p class="evidence-note"><em>Статус: подготовлено по публичным материалам проекта и локальному
+аналитическому пересчёту. Владение ролью не подтверждает индивидуальное
+авторство всех артефактов. ФИО и вклад авторов подлежат согласованию
+перед сдачей.</em></p>
+<h2 id="section-1">Постановка задачи</h2>
+<p>Проект предполагает обнаружение падения человека и передачу события
+оператору и исполнительному устройству. Первоначальный минимум включает
+одну камеру, телефон с IMU, сервер и ESP32 [3]. Исследовательский
+вопрос: какие архитектурные свойства позволяют сохранять
+работоспособность при отказе источника и обеспечивать подтверждение
+события без избыточных тревог? Принято различать программную проверку,
+физическую приёмку и доказательство качества распознавания.</p>
+<h2 id="section-2">Метод и архитектура</h2>
+<p>Модульный монолит разделяет извлечение наблюдений, временную
+классификацию, синхронизацию, слияние, событийный автомат, журнал и
+каналы доставки. Состояние события ведётся по треку. Приём события и
+запись заданий доставки используют локальный журнал; REST позволяет
+восстановить историю, а WebSocket используется для оперативных сообщений
+[4–6]. Наличие таких механизмов в коде не доказывает абсолютную
+доступность системы.</p>
+<div class="center">
+<div aria-label="Таблица исследования" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;"><strong>Стадия</strong></th>
+<th style="text-align: left;">Контракт</th>
+<th style="text-align: left;">Тип отказа</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>Наблюдение</strong></td>
+<td style="text-align: left;">камера, трек, поза, время</td>
+<td style="text-align: left;">пропуски и смена ID</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Классификация</strong></td>
+<td style="text-align: left;">временная вероятность</td>
+<td style="text-align: left;">ложная тревога или пропуск</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Слияние</strong></td>
+<td style="text-align: left;">видео и наличие IMU</td>
+<td style="text-align: left;">чужой сигнал, рассинхронизация</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Доставка</strong></td>
+<td style="text-align: left;">событие, журнал, MQTT / WS</td>
+<td style="text-align: left;">недоступность брокера, клиента</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<h2 id="section-3">Проверка алгоритма слияния</h2>
+<p>Пусть
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>v</mi></msub><annotation encoding="application/x-tex">p_v</annotation></semantics></math>
+– видеопредсказание,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+– индикатор удара. В коде реализовано
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mi>f</mi></msub><mo>=</mo><mrow><mo form="prefix" stretchy="true">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mo>min</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>,</mo><msub><mi>p</mi><mi>v</mi></msub><mo>+</mo><mn>0.15</mn><mo form="postfix" stretchy="true">)</mo></mrow><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>i</mi><mo>=</mo><mn>1</mn><mo>,</mo><mspace width="0.222em"></mspace><msub><mi>p</mi><mi>v</mi></msub><mo>≥</mo><mn>0.3</mn><mo>;</mo></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><msub><mi>p</mi><mi>v</mi></msub><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">иначе</mtext><mi>.</mi></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">p_f=\begin{cases}\min(1,p_v+0.15),&amp;i=1,\ p_v\ge 0.3;\\p_v,&amp;\text{иначе}.\end{cases}</annotation></semantics></math>
+Порог события
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.6</mn><annotation encoding="application/x-tex">0.6</annotation></semantics></math>;
+подтверждение требует трёх последовательных окон, либо двух при наличии
+удара. Отсутствие датчика не блокирует событие [4,5].</p>
+<h2 id="section-4">Результаты и контрпример</h2>
+<p>В локальном скрипте воспроизведены правила порога и накопления окон
+до первого события. Шаг 0,5 с выбран для модельного расчёта. Время
+отсчитывается от первого положительного окна, а не от физического начала
+падения. При
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mi>v</mi></msub><mo>=</mo><mn>0.7</mn></mrow><annotation encoding="application/x-tex">p_v=0.7</annotation></semantics></math>
+подтверждение происходит через 1,0 с без IMU и 0,5 с с IMU. При
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mi>v</mi></msub><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">p_v=0.5</annotation></semantics></math>
+тревоги без IMU нет, но появляется при совпадении с ударом. Если удар
+принадлежит другому человеку, это контрпример к безусловному снижению
+ложных тревог. Он не измеряет частоту ошибок реальной системы.</p>
+<div class="center">
+<figure class="article-figure"><img alt="Рис. 1. Детерминированный расчёт по правилам слияния и событийного
+автомата." decoding="async" loading="lazy" src="figures/dm.png"/><figcaption>Рис. 1. Детерминированный расчёт по правилам слияния и событийного
+автомата.</figcaption></figure>
+</div>
+<div class="center">
+<figure class="article-figure"><img alt="Рис. 2. Снимок локального протокола расчёта (не интерфейс
+работающего ChronoPose)." decoding="async" loading="lazy" src="figures/dm_audit.png"/><figcaption>Рис. 2. Снимок локального протокола расчёта (не интерфейс
+работающего ChronoPose).</figcaption></figure>
+</div>
+<p>Опубликованный регрессионный baseline [7] включает 5 синтетических
+записей и 4 падения: 4/4 обнаружены, ложных тревог 0, максимальная
+задержка 1,5 с. Входом проверки являются уже заданные оценки событий;
+эта проверка не заменяет обработку реального видео. Даже 4/4 при условии
+независимых испытаний дают нижнюю границу двустороннего 95%-го интервала
+Уилсона лишь около 51%.</p>
+<h2 id="section-5">Обсуждение и ограничения</h2>
+<p>Важное достоинство решения – локализация отказов. Диагностика
+различает доступность HTTP и готовность обработки; отключение IMU не
+должно блокировать видео. Отложенная доставка уменьшает риск потери уже
+записанного события, но не гарантирует доставку ровно один раз на
+физический исполнитель. Из документации следует, что статус ESP32 без
+периодического heartbeat может быть лишь непроверенным [6].</p>
+<p>Интеграционный разрыв остаётся: серверный контур, обученные
+экспериментальные модели и настольное приложение не эквивалентны одной
+принятой системе. Декабрьский релиз четырёх состояний не подтверждает
+сквозной сценарий падения с физическим оповещением. Чек-лист
+первоначального MVP в документации не отмечен как завершённый. Поэтому
+подтверждённая готовность относится к отдельным механизмам, а не к
+полной эксплуатации.</p>
+<p>Научная гипотеза должна проверяться при фиксированной выборке и
+согласованной разметке событий. Сравнение Video-only, IMU-only и Fusion
+необходимо выполнить при одинаковом правиле сопоставления событий;
+пороги выбирать на validation, а измерения выполнять на независимом
+test. Отдельно нужны пропуски и ложные тревоги на час, P95 от
+физического начала до отображения и ACK устройства, доля доставленных
+уникальных event ID. Желательно разделить отказ камеры, IMU, MQTT и
+клиента, фиксируя условия восстановления. Синтетический прогон полезен
+для проверки логики, а физический прогон – для приёмки.</p>
+<h2 id="section-6">Заключение</h2>
+<p>Проведённый анализ обосновывает модульную архитектуру как
+исследовательский стенд и выявляет конкретный предел одностороннего
+слияния. Оно может ускорять подтверждение и увеличивать полноту, но само
+по себе не доказывает снижение ложных тревог. Следующий научный шаг –
+контролируемая проверка трёх режимов слияния. Следующий инженерный шаг –
+единый физический прогон с версионированными компонентами и сквозной
+трассировкой.</p>
+<h2 class="unnumbered" id="section-7">Источники
+(12.12.2026)</h2>
+<ol>
+<li><p>Реестр ролей ChronoPose. <a href="https://raw.githubusercontent.com/chronopose/chronopose/main/ROLES.md">Электронный
+источник</a>.</p></li>
+<li><p>Первоначальная презентация. <a href="https://chronopose.github.io/chronopose/slides/light/">Электронный
+источник</a>.</p></li>
+<li><p>MVP и критерии приёмки. <a href="https://raw.githubusercontent.com/chronopose/chronopose/main/docs/mvp.md">Электронный
+источник</a>.</p></li>
+<li><p>Реализация позднего слияния. <a href="https://raw.githubusercontent.com/chronopose/chronopose/main/src/fusion/late.py">Электронный
+источник</a>.</p></li>
+<li><p>Событийный автомат. <a href="https://raw.githubusercontent.com/chronopose/chronopose/main/src/events/engine.py">Электронный
+источник</a>.</p></li>
+<li><p>Эксплуатационная надёжность. <a href="https://raw.githubusercontent.com/chronopose/chronopose/main/docs/observability.md">Электронный
+источник</a>.</p></li>
+<li><p>Регрессионный baseline. <a href="https://raw.githubusercontent.com/chronopose/chronopose/main/eval/baseline.json">Электронный
+источник</a>.</p></li>
+<li><p>Релиз v0.2. <a href="https://github.com/chronopose/chronopose/releases/tag/v0.2">Электронный
+источник</a>.</p></li>
+</ol>
+</article></div><div class="article-paging"><a href="index.html">← Все статьи</a><a href="cv.html">CV →</a></div></main><footer class="wrap footer"><a class="wordmark" href="../">chronopose</a><p>Видеть позу. Понимать действие. Оповещать словами.</p><a href="https://github.com/chronopose/chronopose">Исходный код и документация</a></footer></body></html>

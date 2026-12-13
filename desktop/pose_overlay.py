@@ -1,11 +1,11 @@
 """YOLO26l-pose overlay. Postures are geometric estimates in image coordinates."""
-from action_head import ActionHead
 import time
 from pathlib import Path
 
 import cv2
 import numpy as np
 import onnxruntime as ort
+from action_head import ActionHead
 from PIL import Image, ImageDraw, ImageFont
 
 EDGES = ((0,1),(0,2),(1,3),(2,4),(5,6),(5,7),(7,9),(6,8),(8,10),
@@ -79,16 +79,16 @@ class Detector:
             for p,k in zip(coords,pts[:,2]):
                 if k >= .5:
                     cv2.circle(frame, tuple(p), 3, (236,110,239), -1, cv2.LINE_AA)
-            l,t,r,b = box.astype(int)
-            cv2.rectangle(frame,(l,t),(r,b),(157,201,87),1)
-            labels.append((l,t,f"#{i}  {display}"))
+            left,t,r,b = box.astype(int)
+            cv2.rectangle(frame,(left,t),(r,b),(157,201,87),1)
+            labels.append((left,t,f"#{i}  {display}"))
         if labels:
             rgb = Image.fromarray(cv2.cvtColor(frame,cv2.COLOR_BGR2RGB))
             draw = ImageDraw.Draw(rgb)
-            for l,t,label in labels:
+            for left,t,label in labels:
                 width = int(draw.textlength(label,font=self.font))+8
-                l,t = max(0,min(l,w-width)), max(0,min(t-25,h-24))
-                draw.rectangle((l,t,l+width,t+24),fill="#17252e")
-                draw.text((l+4,t+1),label,font=self.font,fill="white")
+                left,t = max(0,min(left,w-width)), max(0,min(t-25,h-24))
+                draw.rectangle((left,t,left+width,t+24),fill="#17252e")
+                draw.text((left+4,t+1),label,font=self.font,fill="white")
             frame[:] = cv2.cvtColor(np.asarray(rgb),cv2.COLOR_RGB2BGR)
         return f"{self.backend}   ·   Людей в кадре: {len(labels)}"

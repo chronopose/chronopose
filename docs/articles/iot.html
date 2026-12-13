@@ -1,0 +1,171 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#EFEBE1"><meta name="description" content="Изучается программный путь от смартфона
+через MQTT к датчику события и ESP32. На синтетических окнах проверяется
+пороговый детектор отклонения ускорения. Анализ выявляет ограничения
+привязки устройства к камере, серверных временных меток и подтверждения
+исполнительного устройства. Открытые PR документируют направления
+работы, но не доказывают интегрированное качество 1D-CNN или физическую
+приёмку."><title>Телеметрия IMU, синхронизация и физическое оповещение в
+ChronoPose — ChronoPose</title><link rel="stylesheet" href="../assets/site.css"><link rel="stylesheet" href="publications.css"></head><body><a class="skip" href="#content">Перейти к содержанию</a><header class="masthead wrap"><a class="wordmark" href="../" aria-label="ChronoPose — главная">chrono<span>pose</span></a><nav aria-label="Главная навигация"><a href="../#methods">Методы</a><a href="../#team">Команда</a><a href="../#results">Результаты</a><a href="./index.html" aria-current="page">Статьи</a><a href="../#demo">Демо</a></nav><a class="source" href="https://github.com/chronopose/chronopose">GitHub</a></header><main id="content" class="wrap" tabindex="-1"><p class="breadcrumbs"><a href="../">Главная</a> / <a href="index.html">Статьи</a> / IoT</p><header class="paper-header"><p class="eyebrow">Исследование 04 / 05 · IoT</p><h1>Телеметрия IMU, синхронизация и физическое оповещение в
+ChronoPose</h1><p class="paper-meta">Датчики и телеметрия · 12.12.2026 · 4 мин чтения · предварительная версия</p><p class="caption">Владелец роли: <a href="https://github.com/LugBurz23">@LugBurz23</a> (авторство подлежит согласованию)</p><div class="actions"><a class="button primary" href="downloads/IoT.pdf" download>Скачать PDF ↓</a><a class="button" href="downloads/IoT.pdf" target="_blank" rel="noopener">Открыть PDF ↗</a><a class="button" href="downloads/IoT.tex" download>LaTeX ↓</a></div></header><div class="reading-grid"><aside class="contents"><p class="eyebrow">Содержание</p><ol><li><a href="#section-1">Цель и структура контура</a></li><li><a href="#section-2">Алгоритм выделения удара</a></li><li><a href="#section-3">Экспериментальные результаты</a></li><li><a href="#section-4">Исполнительное
+устройство и состояние разработки</a></li><li><a href="#section-5">План проверки гипотезы</a></li><li><a href="#section-6">Заключение</a></li><li><a href="#section-7">Источники
+(12.12.2026)</a></li></ol><p class="caption">Формулы, таблицы и рисунки доступны прямо на странице.</p></aside><article class="paper-text" aria-label="Полный текст статьи">
+<p><strong>Аннотация.</strong> Изучается программный путь от смартфона
+через MQTT к датчику события и ESP32. На синтетических окнах проверяется
+пороговый детектор отклонения ускорения. Анализ выявляет ограничения
+привязки устройства к камере, серверных временных меток и подтверждения
+исполнительного устройства. Открытые PR документируют направления
+работы, но не доказывают интегрированное качество 1D-CNN или физическую
+приёмку.</p>
+<p><strong>Ключевые слова:</strong> IMU, MQTT, ESP32, временная
+синхронизация, телеметрия.</p>
+<p class="evidence-note"><em>Статус: подготовлено по публичным материалам проекта и локальному
+аналитическому пересчёту. Владение ролью не подтверждает индивидуальное
+авторство всех артефактов. ФИО и вклад авторов подлежат согласованию
+перед сдачей.</em></p>
+<h2 id="section-1">Цель и структура контура</h2>
+<p>Первоначальный сценарий использует смартфон на поясе, передающий
+акселерометрические и гироскопические данные, и ESP32 как исполнитель
+оповещения. Приёмный мост опрашивает phyphox по HTTP, формирует
+последовательный номер и временные метки телефона и сервера, передаёт
+измерения в MQTT [4]. Приёмник проверяет контракт, связывает
+идентификатор топика с устройством, ограничивает объём истории [5].</p>
+<div class="center">
+<div aria-label="Таблица исследования" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Узел</th>
+<th style="text-align: left;">Назначение</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Смартфон / phyphox</td>
+<td style="text-align: left;">измерение ускорения и угловой
+скорости</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">HTTP-мост</td>
+<td style="text-align: left;">получение пакетов, временные метки и
+seq</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MQTT / receiver</td>
+<td style="text-align: left;">передача, буферизация, контроль
+валидности</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">WindowSync</td>
+<td style="text-align: left;">окно видео с временным допуском и
+сдвигом</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">ESP32</td>
+<td style="text-align: left;">подписка на оповещения, сигнал LED и
+ACK</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<h2 id="section-2">Алгоритм выделения удара</h2>
+<p>Для отсчёта
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mi>k</mi></msub><mo>=</mo><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>a</mi><mi>x</mi></msub><mo>,</mo><msub><mi>a</mi><mi>y</mi></msub><mo>,</mo><msub><mi>a</mi><mi>z</mi></msub><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">a_k=(a_x,a_y,a_z)</annotation></semantics></math>
+вычисляется
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>m</mi><mi>k</mi></msub><mo>=</mo><mo form="postfix" stretchy="false">∥</mo><msub><mi>a</mi><mi>k</mi></msub><msub><mo form="postfix" stretchy="false">∥</mo><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">m_k=\|a_k\|_2</annotation></semantics></math>.
+На окне минимум из пяти измерений используется верхняя медиана
+отсортированного массива; удар определяется условием
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munder><mo>max</mo><mi>k</mi></munder><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>m</mi><mi>k</mi></msub><mo>−</mo><msub><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">d</mi></mrow><mrow><mi mathvariant="normal">u</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi></mrow></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>m</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo form="postfix" stretchy="true">|</mo></mrow><mo>≥</mo><mn>12</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">м</mi><mi mathvariant="normal">/</mi><msup><mi mathvariant="normal">с</mi><mn mathvariant="normal">2</mn></msup></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">\max_k|m_k-\mathrm{med}_{\mathrm{upper}}(m)|\ge12\ \mathrm{м/с^2}.</annotation></semantics></math>
+Верхняя медиана при чётном числе отсчётов отличается от обычной
+усреднённой медианы. Окно с недостатком данных даёт неопределённый
+ответ. Такая схема не требует выбора оси удара, но не является
+классификатором падения: резкое движение телефона без падения человека
+тоже может создать пик.</p>
+<p>В локальном исследовании построены шесть искусственных окон.
+Проверена инвариантность к постоянному уровню, реакция на одиночный пик,
+отсутствие данных, постоянное смещение и подпороговый импульс. Это
+воспроизведение порогового правила, а не новый замер реального
+датчика.</p>
+<h2 id="section-3">Экспериментальные результаты</h2>
+<div class="center">
+<figure class="article-figure"><img alt="Рис. 1. Синтетический сигнал: одиночный пик пересекает границу
+медиана + 12 м/с²." decoding="async" loading="lazy" src="figures/iot.png"/><figcaption>Рис. 1. Синтетический сигнал: одиночный пик пересекает границу
+медиана + 12 м/с².</figcaption></figure>
+</div>
+<div class="center">
+<figure class="article-figure"><img alt="Рис. 2. Снимок локальной проверки шести искусственных
+окон." decoding="async" loading="lazy" src="figures/iot_audit.png"/><figcaption>Рис. 2. Снимок локальной проверки шести искусственных
+окон.</figcaption></figure>
+</div>
+<p>На окне
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo form="prefix" stretchy="true">[</mo><mn>9.8</mn><mo>,</mo><mn>9.8</mn><mo>,</mo><mn>22</mn><mo>,</mo><mn>9.8</mn><mo>,</mo><mn>9.8</mn><mo form="postfix" stretchy="true">]</mo></mrow><annotation encoding="application/x-tex">[9.8,9.8,22,9.8,9.8]</annotation></semantics></math>
+отклонение равно 12,2
+м/с<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mn>2</mn></msup><annotation encoding="application/x-tex">^2</annotation></semantics></math>,
+поэтому алгоритм фиксирует удар. При пике 21,7 отклонение 11,9 – удара
+нет. Постоянное значение 25 не даёт срабатывания, поскольку отклонение
+от медианы нулевое. Малое число отсчётов возвращает неопределённость.
+Эти результаты подтверждают только семантику математического
+правила.</p>
+<p>В синхронизации используются серверные метки и допуск 0,5 с, а
+устройство сопоставляется камере [6]. При нескольких людях и датчиках
+объединение сигналов через логическое «или» не гарантирует, что удар
+относится к нужному человеку. Кроме того, HTTP-мост ставит серверную
+метку в момент передачи каждого полученного отсчёта; пачка может сжать
+временную структуру исходного сигнала. Нужна оценка смещения, дрейфа,
+джиттера и задержки доставки по телефонным меткам.</p>
+<h2 id="section-4">Исполнительное
+устройство и состояние разработки</h2>
+<p>Прошивка ESP32 подписывается на MQTT, включает режим мигания на
+десять секунд и публикует ACK. Публикация ACK в обработчике сообщения не
+доказывает физического включения светодиода; сообщение не содержит
+уникального идентификатора события. Отсутствие heartbeat ограничивает
+выводы об актуальной доступности. Аппаратный прогон и измерения сетевых
+задержек в рассмотренных источниках не подтверждены [7].</p>
+<p>В открытых PR #46–49 (6 декабря) представлены направления регистрации
+датчика, оценки дрейфа времени, 1D-CNN и стенда записи. Они открыты,
+поэтому нельзя считать их результатом интеграции в main. Численные
+метрики обученной IMU-модели и первичные протоколы физической проверки в
+этом сеансе не получены. Авторство дополнительных компонентов нужно
+подтверждать соответствующими PR.</p>
+<h2 id="section-5">План проверки гипотезы</h2>
+<p>Для исследования телеметрии необходимо записать одновременные метки
+телефона и сервера, sequence, события падения и отрицательные бытовые
+действия. Оценивать потерю уникальных seq, P50/P95/P99 задержки с учётом
+синхронизации, разрывы, качество IMU-only и точность привязки устройств.
+Для ESP32 измерять долю уникальных доставленных событий, соответствие
+event ID в ACK, задержку физической индикации и восстановление после
+разрыва. Отдельный контролируемый тест Video-only / IMU-only / Fusion
+нужен для проверки общей гипотезы. Пороги и модель выбираются на
+validation; независимый test не используется для настройки.</p>
+<h2 id="section-6">Заключение</h2>
+<p>Реализован базовый контур приёма и порогового анализа инерциальных
+данных, а также программная логика исполнительного устройства. Локальная
+аналитическая проверка подтверждает поведение правила, но не точность
+распознавания реальных падений. Основные нерешённые вопросы: корректная
+временная шкала, идентичность носителя, реальные потери и задержки,
+измеренный эффект слияния и аппаратная приёмка.</p>
+<h2 class="unnumbered" id="section-7">Источники
+(12.12.2026)</h2>
+<ol>
+<li><p>Реестр ролей ChronoPose. <a href="https://raw.githubusercontent.com/chronopose/chronopose/main/ROLES.md">Электронный
+источник</a>.</p></li>
+<li><p>Первоначальная презентация. <a href="https://chronopose.github.io/chronopose/slides/light/">Электронный
+источник</a>.</p></li>
+<li><p>MVP и критерии приёмки. <a href="https://raw.githubusercontent.com/chronopose/chronopose/main/docs/mvp.md">Электронный
+источник</a>.</p></li>
+<li><p>HTTP–MQTT мост. <a href="https://raw.githubusercontent.com/chronopose/chronopose/main/src/iot/phone_imu_bridge.py">Электронный
+источник</a>.</p></li>
+<li><p>Приёмник IMU. <a href="https://raw.githubusercontent.com/chronopose/chronopose/main/src/iot/receiver.py">Электронный
+источник</a>.</p></li>
+<li><p>Синхронизация окон. <a href="https://raw.githubusercontent.com/chronopose/chronopose/main/src/fusion/sync.py">Электронный
+источник</a>.</p></li>
+<li><p>Прошивка ESP32. <a href="https://raw.githubusercontent.com/chronopose/chronopose/main/firmware/esp32_alarm/esp32_alarm.ino">Электронный
+источник</a>.</p></li>
+<li><p>Открытые PR IoT. <a href="https://github.com/chronopose/chronopose/pulls">Электронный
+источник</a>.</p></li>
+<li><p>PR 1D-CNN. <a href="https://github.com/chronopose/chronopose/pull/48">Электронный
+источник</a>.</p></li>
+<li><p>PR измерения дрейфа. <a href="https://github.com/chronopose/chronopose/pull/47">Электронный
+источник</a>.</p></li>
+<li><p>PR стенда записи. <a href="https://github.com/chronopose/chronopose/pull/49">Электронный
+источник</a>.</p></li>
+</ol>
+</article></div><div class="article-paging"><a href="ml.html">← ML</a><a href="web.html">WEB →</a></div></main><footer class="wrap footer"><a class="wordmark" href="../">chronopose</a><p>Видеть позу. Понимать действие. Оповещать словами.</p><a href="https://github.com/chronopose/chronopose">Исходный код и документация</a></footer></body></html>
