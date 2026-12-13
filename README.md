@@ -39,3 +39,7 @@ python -m src.app --synthetic --host 127.0.0.1 --port 8077
 | Собрать и выпустить | [GitHub Actions](https://github.com/chronopose/chronopose/actions/workflows/ci.yml) · [CI/CD и MLOps](docs/operations.md) · [Мониторинг](docs/observability.md) |
 
 Для разработки установите `requirements-dev.txt` и CPU-версию PyTorch из [настроек CI](.github/workflows/ci.yml). Перед PR выполните `ruff check .`, `python -m pytest -q` и `node --test tests/test_panel.mjs`. Не добавляйте в Git токены, персональные данные и исходные видео участников.
+
+## Лицензия
+
+Исходный код ChronoPose распространяется по [GNU Affero General Public License версии 3](LICENSE) (`AGPL-3.0-only`). Для сторонних библиотек, моделей и шрифтов действуют их собственные лицензии.

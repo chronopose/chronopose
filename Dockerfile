@@ -9,6 +9,8 @@ COPY requirements.txt requirements-vision.txt ./
 RUN python -m pip install --no-cache-dir --upgrade pip==26.2.2 setuptools==84.2.1 \
  && python -m pip install --no-cache-dir -r requirements.txt \
  && if [ "$VISION" = "1" ]; then python -m pip install --no-cache-dir -r requirements-vision.txt; fi
+LABEL org.opencontainers.image.licenses="AGPL-3.0-only"
+COPY LICENSE ./LICENSE
 COPY src ./src
 COPY config ./config
 COPY web ./web

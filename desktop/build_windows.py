@@ -47,6 +47,7 @@ def build(base, output, version):
             shutil.copy2(SOURCE / (module + ".py"), app)
         for name in ("report.json", "four_actions.npz"):
             shutil.copy2(ROOT / "artifacts/four-actions" / name, app)
+        shutil.copy2(ROOT / "LICENSE", dest)
         shutil.copy2(SOURCE / "Install-GPU-Backends.ps1", dest)
         readme = (SOURCE / "README.md").read_text("utf8").replace("# ChronoPose v0.3.1", "# ChronoPose " + version)
         (dest / "README.md").write_text(readme, encoding="utf8")
