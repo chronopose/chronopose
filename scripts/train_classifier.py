@@ -117,13 +117,18 @@ def main(argv=None) -> int:
     p.add_argument("--scenes", type=int, default=300)
     p.add_argument("--out", default=str(ROOT / "models" / "fall_forest.joblib"))
     p.add_argument("--metrics", default=str(ROOT / "eval" / "classifier_metrics.json"))
+    p.add_argument("--dataset-out", type=Path, help="Export synthetic splits and scene IDs for audit")
     a = p.parse_args(argv)
     import joblib
     from sklearn.ensemble import RandomForestClassifier
 
     n_val = a.scenes // 4
-    Xtr, ytr, _ = dataset(a.scenes - n_val, 0)
-    Xva, yva, _ = dataset(n_val, 10_000)      # другие «участники»: сцены с иными seed
+    Xtr, ytr, train_ids = dataset(a.scenes - n_val, 0)
+    Xva, yva, val_ids = dataset(n_val, 10_000)      # другие «участники»: сцены с иными seed
+    if a.dataset_out:
+        a.dataset_out.parent.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(a.dataset_out, train=Xtr, train_labels=ytr, train_ids=train_ids,
+                            val=Xva, val_labels=yva, val_ids=val_ids)
     rf = RandomForestClassifier(n_estimators=200, max_depth=10, min_samples_leaf=3, class_weight="balanced",
                                 random_state=0, n_jobs=-1).fit(Xtr, ytr)
     f1_rf, cm_rf = macro_f1(yva, rf.predict(Xva))

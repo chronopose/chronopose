@@ -92,6 +92,8 @@ def main(argv: list[str] | None = None) -> int:
               f"Полнота **{m['recall']}** (база {base['recall']}) · ложных тревог **{m['false_alarms']}** "
               f"(база {base['false_alarms']}) · задержка макс. **{m['latency_max_s']} с** (KPI ≤ {KPI_LATENCY_S} с)\n\n"
               + ("\n".join(f"- ❌ {e}" for e in errors) if errors else "✅ Не хуже базы\n"))
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
     print(report)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:

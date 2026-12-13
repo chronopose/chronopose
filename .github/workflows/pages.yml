@@ -3,6 +3,13 @@ name: Pages
 on:
   push:
     branches: [main]
+    paths:
+      - .github/workflows/pages.yml
+      - docs/**
+      - scripts/sync_board.py
+      - scripts/claim_role.py
+      - scripts/export_slides_pptx.py
+      - .github/roles/**
   pull_request:
     branches: [main]
     paths:
@@ -10,6 +17,8 @@ on:
       - docs/**
       - scripts/sync_board.py
       - scripts/claim_role.py
+      - scripts/export_slides_pptx.py
+      - .github/roles/**
   workflow_dispatch:
 
 permissions:

@@ -122,8 +122,11 @@ def restore(bundle, destination):
         if digest(stage) != manifest["sha256"] or validate(stage) != manifest["counts"]:
             raise ValueError("copied journal failed verification")
         sync_file(stage)
-        # Atomic no-overwrite publication, on a filesystem supporting hard links.
-        os.link(stage, destination)
+        # On Windows rename refuses an existing target. POSIX rename would overwrite it.
+        if os.name == "nt":
+            os.rename(stage, destination)
+        else:
+            os.link(stage, destination)
         sync_directory(destination.parent)
     finally:
         stage.unlink(missing_ok=True)

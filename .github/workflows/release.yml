@@ -10,6 +10,8 @@ on:
     paths:
       - ".github/workflows/release.yml"
       - ".github/workflows/ci.yml"
+      - ".github/workflows/windows.yml"
+      - ".github/workflows/models.yml"
 
 permissions:
   contents: read
@@ -61,12 +63,37 @@ jobs:
         with:
           name: release-bundle
           path: dist
-      - name: Проверить контрольную сумму
-        run: cd dist && sha256sum --check SHA256SUMS
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: windows-x64
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: model-candidate
+          path: candidate
+      - name: Verify all bundles and publish only model metadata
+        run: |
+          set -euo pipefail
+          (cd candidate && sha256sum --check SHA256SUMS)
+          cp candidate/manifest.json dist/model-manifest.json
+          cp candidate/metrics.json dist/rf-synthetic-metrics.json
+          cd dist
+          sha256sum --check WINDOWS.sha256
+          test -s "ChronoPose-$GITHUB_REF_NAME-Windows-x64.zip"
+          sha256sum --check SHA256SUMS
+          cat WINDOWS.sha256 >> SHA256SUMS
+          sha256sum model-manifest.json rf-synthetic-metrics.json >> SHA256SUMS
+          sha256sum --check SHA256SUMS
       - name: Sign release artifact provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
-          subject-path: dist/chronopose-image.tar.gz, dist/SBOM.spdx.json
+          subject-path: |
+            dist/chronopose-image.tar.gz
+            dist/SBOM.spdx.json
+            dist/ChronoPose-*-Windows-x64.zip
+            dist/model-manifest.json
+            dist/rf-synthetic-metrics.json
+            dist/SHA256SUMS
       - name: Attest image SBOM
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
@@ -84,5 +111,6 @@ jobs:
           fi
           gh release create "$GITHUB_REF_NAME" \
             dist/chronopose-image.tar.gz dist/SHA256SUMS dist/SBOM.spdx.json \
+            dist/ChronoPose-*-Windows-x64.zip dist/model-manifest.json dist/rf-synthetic-metrics.json \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
             --title "$GITHUB_REF_NAME" "${flags[@]}"

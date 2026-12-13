@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   claim:
-    if: "!contains(github.event.head_commit.message, '[roles-bot]')"
+    if: "contains(join(github.event.commits.*.message, ' '), 'Task-Done:') && !contains(github.event.head_commit.message, '[roles-bot]')"
     runs-on: ubuntu-latest
     environment: roles-bot
     steps:

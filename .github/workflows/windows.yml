@@ -1,0 +1,40 @@
+name: Windows desktop
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Download frozen runtime and pose assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v3.1 --repo chronopose/chronopose --pattern 'ChronoPose-v0.3.1-Windows-x64.zip' --output base.zip
+      - name: Compile x64 launcher and run packaged inference
+        run: |
+          $version = "preview-" + $env:GITHUB_SHA.Substring(0, 12)
+          if ($env:GITHUB_REF_TYPE -eq "tag") { $version = $env:GITHUB_REF_NAME }
+          python desktop/build_windows.py --version $version --base base.zip --output dist
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $zip = Get-Item dist/*.zip
+          $hash = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $($zip.Name)" | Set-Content dist/WINDOWS.sha256 -Encoding ascii
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-x64
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7

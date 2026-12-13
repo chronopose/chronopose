@@ -1,8 +1,10 @@
-# chronopose
+# ChronoPose
+
+[Скачать для Windows](https://github.com/chronopose/chronopose/releases/latest) · [Сборки](https://github.com/chronopose/chronopose/actions/workflows/ci.yml) · [CI/CD и MLOps](docs/operations.md)
 
 Студенческий НИП: детекция ключевых точек и классификация поведения человека в киберфизической системе.
 
-- **Цель ближайшая:** MVP к 1 декабря 2026 — см. [docs/mvp.md](docs/mvp.md).
+- **Статус:** [MVP реализован](docs/mvp.md). Проверки приложения и моделей запускаются в GitHub Actions.
 - **Сайт проекта:** [chronopose.github.io/chronopose](https://chronopose.github.io/chronopose/) — методы, команда, результаты и запуск демо.
 - **Задачи:** SCRUM на chronopose.atlassian.net. Публичная копия доски — [chronopose.github.io/chronopose/board](https://chronopose.github.io/chronopose/board/) (снимок, файлы в `docs/board/`).
 - **Презентация:** [chronopose.github.io/chronopose/slides](https://chronopose.github.io/chronopose/slides/) — светлая и неоновая версии, исходники в `docs/slides/`.

@@ -3,6 +3,7 @@ name: ci
 on:
   push:
     branches: [main]
+  workflow_dispatch:
   pull_request:
   workflow_call:
     inputs:
@@ -15,7 +16,14 @@ permissions:
   contents: read
 
 jobs:
+  models:
+    uses: ./.github/workflows/models.yml
+
+  desktop:
+    uses: ./.github/workflows/windows.yml
+
   test:
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -31,13 +39,20 @@ jobs:
       - name: Стиль
         run: ruff check .
       - name: Тесты, включая сквозной прогон «падение → оповещение» без железа
-        run: pytest -q
+        run: pytest -q --junitxml=data/pytest.xml
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: test-results
+          path: data/pytest.xml
+          retention-days: 7
       - name: Восстановление оповещений в панели (Node.js из образа ubuntu-latest)
         run: node --test tests/test_panel.mjs
       - name: Гейт качества (полнота, ложные тревоги, задержка ≤ 4 с)
         run: python scripts/eval_gate.py
 
   docker:
+    timeout-minutes: 35
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

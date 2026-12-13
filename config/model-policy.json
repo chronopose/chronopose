@@ -1,0 +1,11 @@
+{
+  "desktop": {
+    "weights_sha256": "fc3e0ca5981375a78dd7c6f5409bf7dfba0616a30fd325d91b5b92e731fae2c8",
+    "report_lf_sha256": "76215781de8567b4aa16b1bf538efd8e5c2f2726454d67475b9db85b2e359381",
+    "labels": ["standing", "sitting", "walking", "lying"],
+    "min_frames": 3686,
+    "accuracy_above": 0.95,
+    "max_class_fpr_below": 0.05
+  },
+  "forest": {"min_macro_f1": 0.95, "max_baseline_drop": 0.005}
+}
