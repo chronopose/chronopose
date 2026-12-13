@@ -1,53 +1,41 @@
 # ChronoPose
 
-[Скачать для Windows](https://github.com/chronopose/chronopose/releases/latest) · [Сборки](https://github.com/chronopose/chronopose/actions/workflows/ci.yml) · [CI/CD и MLOps](docs/operations.md)
+ChronoPose определяет позу человека на видео и помогает проверить возможное падение по данным датчика движения. Проект объединяет приложение для Windows, сервер с веб-пультом и стенд с ESP32.
 
-Студенческий НИП: детекция ключевых точек и классификация поведения человека в киберфизической системе.
+**[Скачать для Windows x64](https://github.com/chronopose/chronopose/releases/tag/v3.1)** · [Сайт](https://chronopose.github.io/chronopose/) · [Презентация](https://chronopose.github.io/chronopose/slides/light/) · [Статьи](https://chronopose.github.io/chronopose/articles/)
 
-- **Статус:** [MVP реализован](docs/mvp.md). Проверки приложения и моделей запускаются в GitHub Actions.
-- **Сайт проекта:** [chronopose.github.io/chronopose](https://chronopose.github.io/chronopose/) — методы, команда, результаты и запуск демо.
-- **Задачи:** SCRUM на chronopose.atlassian.net. Публичная копия доски — [chronopose.github.io/chronopose/board](https://chronopose.github.io/chronopose/board/) (снимок, файлы в `docs/board/`).
-- **Презентация:** [chronopose.github.io/chronopose/slides](https://chronopose.github.io/chronopose/slides/) — светлая и неоновая версии, исходники в `docs/slides/`.
-- **Роли:** [ROLES.md](ROLES.md) — заполняется автоматически.
-- **Железо:** только то, что есть — Android-смартфоны и одна ESP32.
-- **Как работаем:** [docs/process.md](docs/process.md) — PR, ревью, гейт качества, релизы. Цели — [docs/okr.md](docs/okr.md), решения — [docs/adr/](docs/adr/).
+## Два сценария
 
-## Быстрый старт
+**Разобрать видео.** Распакуйте ZIP из релиза v3.1 и откройте `ChronoPose.exe`. Выберите файл, камеру, область экрана или ссылку на поток. Приложение различает четыре состояния — стоит, сидит, идёт и лежит. Анализ выполняется на компьютере. Для сетевого видео и уведомлений Telegram нужен интернет. [Источники и ускорители](desktop/README.md)
+
+**Проверить оповещение.** На серверном стенде камера и датчик телефона дают два сигнала. Система сопоставляет их по времени, записывает событие и передаёт оповещение на веб-пульт и ESP32. Для знакомства запустите симуляцию в отдельном окружении Python 3.11 из корня проекта.
 
 ```bash
-pip install -r requirements-dev.txt
-python -m src.app --synthetic
+python -m pip install -r requirements.txt
+python -m src.app --synthetic --host 127.0.0.1 --port 8077
 ```
 
-Реальная система с телефонами и ESP32 — [docs/run.md](docs/run.md).
-Диагностика, readiness, метрики и лимиты — [docs/observability.md](docs/observability.md).
+Откройте [локальный пульт](http://127.0.0.1:8077). Примерно на шестой секунде синтетической сцены ожидается тревога. Для подключения оборудования см. [инструкцию стенда](docs/run.md).
 
-## Как работать в команде
+## Что проверено
 
-Все пять ролей закреплены. Актуальный состав и зоны ответственности — в [ROLES.md](ROLES.md). Если инженерная роль освободится, её получает тот, кто первым закроет задачу этой роли.
-Задачи других ролей брать можно — это засчитывается как помощь.
+| Проверка | Результат | Граница вывода |
+| --- | --- | --- |
+| [Четыре состояния, real_diagnostic](artifacts/four-actions/report.json) | 3 503 из 3 686 кадров верно · 95,04% | На реальных записях при видимой позе. Максимальная доля ложноположительных ответов по отдельному классу — 4,12% |
+| [Валидация, real_val](artifacts/four-actions/report.json) | 92,90% на 5 676 кадрах | Другая выборка той же модели |
+| [События, пять синтетических записей](eval/manifest.json) | 4 из 4 падений обнаружены, 0 ложных тревог, задержка до 1,5 с | Повторный прогон через `python scripts/eval_gate.py` |
 
-## Структура
+Цель MVP по классификации на диагностической выборке достигнута. Положение «лежит» само по себе не подтверждает падение. Для [приёмки стенда](docs/status/mvp-acceptance.md) остаются проверка физического сигнала ESP32 и прогоны на реальных записях.
 
-```
-src/          код системы (events, alerts, iot, replay)
-firmware/     скетч ESP32
-training/     вход в контур обучения, признаки, модели и эксперименты
-site/         вход в контур сайта, демо-панель и публикация Pages
-eval/         записи для прогона и база метрик
-scripts/      роли, гейт качества, метрики команды
-docs/         MVP, процесс, OKR, ADR, шаблоны (дизайн, статус, постмортем, карточка модели)
-tests/        pytest
-.github/      CI и захват ролей
-```
+## Работа команды
 
-## Локально
+[Доска задач](https://chronopose.github.io/chronopose/board/) · [Осталось для MVP](https://chronopose.github.io/chronopose/board/?stage=pending) · [Приоритеты и приёмка](docs/management.md) · [Роли](ROLES.md) · [Сводка недели](https://github.com/chronopose/chronopose/actions/workflows/team-metrics.yml) · [Правила разработки](docs/process.md)
 
-```bash
-pip install -r requirements-dev.txt
-pre-commit install               # проверки перед каждым коммитом
-ruff check .
-pytest -q
-python scripts/eval_gate.py      # качество на записях: полнота, ложные тревоги, задержка
-python -m src.replay eval/recordings/fall_with_imu.jsonl   # прогон «падение → оповещение» без железа
-```
+| Задача | С чего начать |
+| --- | --- |
+| Подготовить защиту | [План демонстрации](docs/demo-rehearsal.md) · [Протокол эксперимента](docs/experiment_protocol.md) · [Шаблон отчёта](docs/status/FORTNIGHTLY.md) |
+| Проверить модель | [Обучение](training/) · [Результаты](eval/) · [Пороги качества](config/model-policy.json) |
+| Изменить продукт | [Windows](desktop/) · [Сервер](src/) · [Пульт](web/) · [Прошивка](firmware/) |
+| Собрать и выпустить | [GitHub Actions](https://github.com/chronopose/chronopose/actions/workflows/ci.yml) · [CI/CD и MLOps](docs/operations.md) · [Мониторинг](docs/observability.md) |
+
+Для разработки установите `requirements-dev.txt` и CPU-версию PyTorch из [настроек CI](.github/workflows/ci.yml). Перед PR выполните `ruff check .`, `python -m pytest -q` и `node --test tests/test_panel.mjs`. Не добавляйте в Git токены, персональные данные и исходные видео участников.

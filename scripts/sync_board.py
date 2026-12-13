@@ -7,7 +7,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from scripts.claim_role import done_keys
+from scripts.claim_role import ROLES_STATE, done_keys
 
 ROOT = Path(__file__).resolve().parents[1]
 BOARD = ROOT / "docs" / "board"
@@ -68,6 +68,10 @@ def main() -> None:
     issues = json.loads((BOARD / "issues.json").read_text(encoding="utf-8"))
     reviewed = json.loads((BOARD / "reviewed.json").read_text(encoding="utf-8"))
     cards = sync(issues, accepted_commits(args.ref), reviewed)
+    roles = json.loads(ROLES_STATE.read_text(encoding="utf-8"))["roles"]
+    owners = {"role-" + role.lower(): slot["owner"] for role, slot in roles.items()}
+    for card in cards:
+        card["owner"] = next((owners[tag] for tag in card.get("l", []) if tag in owners), None)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(cards, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Готово задач: {sum(card['t'] != 'Эпик' and card['c'] == 'done' for card in cards)}")

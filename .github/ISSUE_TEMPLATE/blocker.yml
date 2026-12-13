@@ -1,0 +1,32 @@
+name: Нужна помощь или решение
+description: Зафиксировать препятствие и договориться о следующем шаге
+title: "[Блокер] "
+body:
+  - type: input
+    id: task
+    attributes:
+      label: Задача или PR
+      placeholder: SCRUM-86
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Что остановилось и что уже проверили?
+      description: Укажите влияние на демонстрацию или эксперимент. Не прикладывайте токены и персональные данные.
+    validations:
+      required: true
+  - type: textarea
+    id: decision
+    attributes:
+      label: Какое решение требуется и от кого?
+      placeholder: Предложите вариант и условие, при котором работу можно продолжить.
+    validations:
+      required: true
+  - type: input
+    id: checkpoint
+    attributes:
+      label: Когда нужен ответ или следующая проверка?
+      placeholder: Дата и время по Москве
+    validations:
+      required: true

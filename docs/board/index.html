@@ -58,12 +58,14 @@ h1{text-transform:uppercase;font:900 clamp(44px,7vw,84px)/.92 var(--f-display);m
 .tag.role{color:var(--cyan)} .tag.mvp{color:var(--violet)}
 .sp{font:700 12px/1 var(--f-mono);color:var(--fg);background:var(--chip);border-radius:0;padding:4px 7px}
 section.epics h2{text-transform:uppercase;font:900 40px/1 var(--f-display);margin:0 0 12px}
-.elist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.elist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px}
 .epic{background:var(--surface);border:1px solid var(--line);border-radius:0;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
 .epic .t{font-weight:700} .epic .m{font:500 12px var(--f-mono);color:var(--muted);display:flex;justify-content:space-between}
 footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 @media (max-width:900px){.board{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{max-height:none}}
 @media (prefers-reduced-motion:no-preference){.card{transition:border-color .15s}.card:hover{border-color:var(--cyan)}}
+.stat .k{line-height:1.35}.card,.epic,.links{overflow-wrap:anywhere}
+@media(max-width:520px){.stat{padding:12px}.stat .v{font-size:34px}.stat .k{font-size:10px}.col h2{flex-wrap:wrap;gap:4px}h1{font-size:38px;overflow-wrap:anywhere}}
 </style>
 </head>
 <body>
@@ -73,11 +75,13 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
 <header>
   <div>
     <div class="eyebrow">НИП · chronopose · публичная доска</div>
-    <h1>Доска задач chronopose</h1>
-    <p class="lead">Детекция позы и классификация поведения в киберфизической системе. Это открытая копия доски Jira: здесь видно, что команда делает и сколько осталось до MVP 1 декабря и показа 12 декабря.</p>
+    <h1>Доска задач ChronoPose</h1>
+    <p class="lead">Снимок Jira с результатами из принятой истории Git. На карточке указан владелец направления. Исполнителя и срок уточняйте в Jira.</p>
   </div>
   <nav class="links" aria-label="Ссылки проекта">
     <a href="../">О проекте</a>
+    <a href="https://github.com/chronopose/chronopose/blob/main/docs/management.md">План приёмки</a>
+    <a href="https://github.com/chronopose/chronopose/pulls">На ревью</a>
     <a href="https://github.com/chronopose/chronopose">Репозиторий на GitHub</a>
     <a href="https://github.com/chronopose/chronopose/blob/main/ROLES.md">Роли команды</a>
   </nav>
@@ -89,7 +93,8 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
   <div class="frow"><span class="flabel">Трек</span><span id="f-track" class="frow"></span></div>
   <div class="frow"><span class="flabel">Роль</span><span id="f-role" class="frow"></span></div>
   <div class="frow"><span class="flabel">Этап</span><span id="f-stage" class="frow"></span>
-    <input id="q" type="search" placeholder="Поиск по задачам: «поза», SCRUM-31…" aria-label="Поиск по задачам">
+    <input id="q" type="search" placeholder="Задача, ключ или @владелец" aria-label="Поиск по задачам">
+    <button class="fb" id="reset" type="button">Сбросить</button>
     <span class="count" id="count"></span></div>
 </div>
 
@@ -98,7 +103,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
 <section class="epics"><h2>Эпики</h2><div class="elist" id="epics"></div></section>
 
 <footer>
-  <span>Задачи из Jira · статусы и коммиты обновляются после изменений в main.</span>
+  <span>SP — оценка объёма работы в баллах. Статусы обновляются при сборке сайта.</span>
 </footer>
 </div>
 
@@ -113,18 +118,26 @@ function track(i){ const l = (i.l||[]).find(x => x.startsWith("epic-")) || "";
   return l === "epic-org" ? "org" : l.startsWith("epic-n") ? "nir" : l.startsWith("epic-c") ? "site" : "org"; }
 function role(i){ const l = (i.l||[]).find(x => ROLE[x]); return l ? ROLE[l] : null; }
 const isMvp = i => (i.l||[]).includes("mvp");
-function eb(n){ const a=n%10, b=n%100; const w = (a===1&&b!==11) ? "Е-бал" : (a>=2&&a<=4&&(b<12||b>14)) ? "Е-бала" : "Е-балов"; return n + " " + w; }
+const points = n => n + " SP";
 const pts = arr => arr.reduce((s,i) => s + (i.sp || 0), 0);
 const done = arr => arr.filter(i => i.c === "done");
 const state = {track:"all", role:"all", stage:"all", q:""};
-try { Object.assign(state, JSON.parse(localStorage.getItem("cp-board") || "{}"), {q:""}); } catch(e) {}
+const query = new URLSearchParams(location.search);
+for (const k of Object.keys(state)) state[k] = query.get(k) || state[k];
+document.getElementById("q").value = state.q;
+document.getElementById("reset").onclick = () => {
+  Object.assign(state, {track:"all",role:"all",stage:"all",q:""});
+  document.getElementById("q").value = "";
+  render();
+};
 
 function chips(id, key, opts){
+  if (!opts.some(([v]) => v === state[key])) state[key] = "all";
   const box = document.getElementById(id); box.innerHTML = "";
   for (const [v, label] of opts){
     const b = document.createElement("button"); b.type = "button"; b.className = "fb"; b.id = id + "-" + v;
     b.textContent = label; b.setAttribute("aria-pressed", String(state[key] === v));
-    b.onclick = () => { state[key] = v; try{localStorage.setItem("cp-board", JSON.stringify({track:state.track,role:state.role,stage:state.stage}))}catch(e){}; render(); };
+    b.onclick = () => { state[key] = v; render(); document.getElementById(b.id).focus(); };
     box.appendChild(b);
   }
 }
@@ -136,42 +149,47 @@ function stat(k, v, s, frac){
 function render(){
   chips("f-track","track",[["all","Все"],["nir","НИР"],["site","Сайт"],["org","Организация"]]);
   chips("f-role","role",[["all","Все"],["DM","DM"],["CV","CV"],["ML","ML"],["IoT","IoT"],["WEB","WEB"]]);
-  chips("f-stage","stage",[["all","Весь проект"],["mvp","MVP к 1.12"]]);
+  chips("f-stage","stage",[["all","Весь проект"],["mvp","MVP"],["pending","Осталось для MVP"],["open","Все открытые"]]);
+  const params = new URLSearchParams();
+  for (const [key,value] of Object.entries(state)) {
+    if (key === "q" ? value : value !== "all") params.set(key,value);
+  }
+  if (location.protocol.startsWith("http")) history.replaceState(null,"",location.pathname + (params.size ? "?" + params : ""));
   const q = state.q.trim().toLowerCase();
   const shown = items.filter(i =>
     (state.track === "all" || track(i) === state.track) &&
     (state.role === "all" || role(i) === state.role) &&
-    (state.stage === "all" || isMvp(i)) &&
-    (!q || i.s.toLowerCase().includes(q) || i.k.toLowerCase().includes(q)));
+    (state.stage === "all" || (state.stage === "mvp" && isMvp(i)) ||
+     (state.stage === "open" && i.c !== "done") || (state.stage === "pending" && isMvp(i) && i.c !== "done")) &&
+    (!q || i.s.toLowerCase().includes(q) || i.k.toLowerCase().includes(q) || (i.owner && ("@"+i.owner).toLowerCase().includes(q))));
   const mvp = items.filter(isMvp);
   document.getElementById("stats").innerHTML =
-    stat("Задач", items.length, `${done(items).length} готово · ${epics.length} эпиков`, done(items).length/items.length) +
-    stat("Объём", pts(items) + `<small>${eb(pts(items)).replace(/^\d+ /, " ")}</small>`, `${eb(pts(done(items)))} закрыто`, pts(done(items))/(pts(items)||1)) +
-    stat("MVP к 1 декабря", `${done(mvp).length} / ${mvp.length}`, `${eb(pts(mvp))} на три недели`, done(mvp).length/(mvp.length||1)) +
-    stat("До показа 12.12", daysTo("2026-12-12") + " дн.", `до MVP — ${daysTo("2026-12-01")} дн.`, null);
+    stat("Готово", done(items).length + " / " + items.length, "по всему проекту", done(items).length/(items.length||1)) +
+    stat("Приёмка MVP", done(mvp).length + " / " + mvp.length, "задач выполнено", done(mvp).length/(mvp.length||1)) +
+    stat("Осталось", items.length - done(items).length, points(pts(items)-pts(done(items))) + " по проекту", null) +
+    stat("В выборке", shown.length, points(pts(shown)) + " · готово " + done(shown).length, null);
   document.getElementById("count").textContent = `${shown.length} из ${items.length}`;
   document.getElementById("board").innerHTML = COLS.map(([c, name]) => {
     const list = shown.filter(i => i.c === c);
     const body = list.length ? list.map(card).join("") : `<div class="empty">${c === "new" ? "Нет задач под фильтр" : "Пока пусто"}</div>`;
-    return `<div class="col"><h2>${name}<span>${list.length} · ${eb(pts(list))}</span></h2><div class="cards">${body}</div></div>`;
+    return `<div class="col"><h2>${name}<span>${list.length} · ${points(pts(list))}</span></h2><div class="cards">${body}</div></div>`;
   }).join("");
   document.getElementById("epics").innerHTML = epics.filter(e => state.track === "all" || track(e) === state.track).map(e => {
-    const ch = items.filter(i => i.p === e.k), d = done(ch);
-    return `<div class="epic"><div class="m"><span>${e.k}</span><span>${d.length}/${ch.length} · ${eb(pts(ch))}</span></div>
+    const ch = shown.filter(i => i.p === e.k), d = done(ch); if (!ch.length) return "";
+    return `<div class="epic"><div class="m"><span>${e.k}</span><span>${d.length}/${ch.length} · ${points(pts(ch))}</span></div>
       <div class="t">${esc(e.s)}</div><div class="bar" aria-hidden="true"><i style="width:${ch.length?Math.round(d.length/ch.length*100):0}%"></i></div></div>`;
   }).join("");
 }
 function card(i){
   const r = role(i), ep = epicByKey[i.p];
-  const tags = [r ? `<span class="tag role">${r}</span>` : "", isMvp(i) ? `<span class="tag mvp">MVP</span>` : "",
+  const tags = [r ? `<span class="tag role">${r}${i.owner ? " · @" + esc(i.owner) : ""}</span>` : "", isMvp(i) ? `<span class="tag mvp">MVP</span>` : "",
     ep ? `<span class="tag">${esc(ep.s)}</span>` : ""].join("");
   const commits = (i.commits || []).filter(sha => /^[0-9a-f]{40}$/.test(sha)).map(sha =>
     `<a class="tag" href="https://github.com/chronopose/chronopose/commit/${sha}"
         aria-label="Коммит ${sha.slice(0, 7)}">${sha.slice(0, 7)}</a>`).join("");
-  return `<article class="card"><div class="top"><span>${i.k} · ${esc(i.t)}</span>${i.sp != null ? `<span class="sp">${eb(i.sp)}</span>` : ""}</div>
+  return `<article class="card"><div class="top"><span><a href="https://chronopose.atlassian.net/browse/${encodeURIComponent(i.k)}">${esc(i.k)}</a> · ${esc(i.t)}</span>${i.sp != null ? `<span class="sp">${points(i.sp)}</span>` : ""}</div>
     <div class="sum">${esc(i.s)}</div><div class="tags">${tags}${commits}</div></article>`;
 }
-function daysTo(d){ return Math.max(0, Math.ceil((new Date(d + "T00:00:00+03:00") - Date.now()) / 864e5)); }
 document.getElementById("q").addEventListener("input", e => { state.q = e.target.value; render(); });
 render();
 }

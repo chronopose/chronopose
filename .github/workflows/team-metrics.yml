@@ -1,28 +1,50 @@
 name: team-metrics
-
-# Каждую пятницу в 15:00 МСК — сводка по слитым PR в Summary этого запуска. Цифры идут в статус недели.
 on:
   schedule:
-    - cron: "7 12 * * 5"
+    - cron: "7 12 * * 5" # 15:07 MSK
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/team-metrics.yml
+      - scripts/team_metrics.py
 
 permissions:
   contents: read
   pull-requests: read
+  issues: read
   actions: read
 
 jobs:
   metrics:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.11"
-      - name: Собрать PR и посчитать
+      - name: Сводка для планирования
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh pr list --state merged --limit 200 --json number,author,createdAt,mergedAt,additions,deletions > prs.json
-          gh run list --workflow ci --limit 200 --json conclusion,createdAt > runs.json
-          python scripts/team_metrics.py prs.json --runs runs.json --days 7
+          set -euo pipefail
+          python -m scripts.sync_board --ref HEAD --output board.json
+          gh pr list --state merged --limit 500 --search "merged:>=$(date -u -d '7 days ago' +%F)" \
+            --json number,author,createdAt,mergedAt,additions,deletions > prs.json
+          gh pr list --state open --limit 500 \
+            --json number,title,author,updatedAt,reviewDecision,isDraft,mergeable,headRefName > open.json
+          gh issue list --state open --limit 500 --json number,title,assignees,updatedAt > issues.json
+          gh run list --workflow ci.yml --limit 500 --created ">=$(date -u -d '7 days ago' +%F)" \
+            --json conclusion,createdAt > runs.json
+          python scripts/team_metrics.py prs.json --runs runs.json --days 7 \
+            --queue open.json --issues issues.json --board board.json --output weekly.md
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: weekly-report
+          path: weekly.md
+          retention-days: 60
+          if-no-files-found: error

@@ -27,16 +27,17 @@ CODEOWNERS = ROOT / ".github" / "CODEOWNERS"
 # Какие папки ревьюит владелец роли. Пока роль свободна, строка закомментирована.
 ROLE_PATHS = {
     "DM": ["*", "/docs/", "/.github/", "/src/events/", "/src/fusion/"],
-    "CV": ["/src/vision/", "/src/tracking/"],
-    "ML": ["/src/models/", "/eval/", "/scripts/eval_gate.py"],
-    "IoT": ["/src/iot/", "/firmware/"],
-    "WEB": ["/src/api/", "/web/"],
+    "CV": ["/src/vision/", "/src/tracking/", "/desktop/pose_overlay.py", "/desktop/backend_runtime.py"],
+    "ML": ["/src/models/", "/eval/", "/scripts/eval_gate.py", "/scripts/model_pipeline.py", "/config/model-policy.json",
+           "/artifacts/four-actions/"],
+    "IoT": ["/src/iot/", "/firmware/", "/scripts/iot/", "/docs/iot/"],
+    "WEB": ["/src/api/", "/web/", "/docs/board/", "/docs/assets/"],
 }
 
 DONE_RE = re.compile(r"^\s*Task-Done:\s*((?:[A-Z][A-Z0-9]+-\d+)(?:\s*,\s*[A-Z][A-Z0-9]+-\d+)*)\s*$", re.MULTILINE)
 
 ROLE_TITLES = {
-    "DM": "Dungeon Master — руководитель, архитектура, слияние и события",
+    "DM": "Руководитель проекта — приёмка, архитектура и интеграция",
     "CV": "Инженер зрения — камеры, поза, трекинг",
     "ML": "Исследователь моделей — классификация, данные, эксперименты",
     "IoT": "Инженер датчиков — телефоны-IMU, MQTT, ESP32",
@@ -84,10 +85,10 @@ def render_md(state: dict) -> str:
     return (
         "# Роли в команде\n\n"
         "Свободную инженерную роль получает тот, кто **первым закрыл задачу этой роли** из Jira.\n"
-        "Чтобы закрыть задачу, добавьте в сообщение коммита строку `Task-Done: SCRUM-123`.\n"
+        "Для отметки на публичной доске добавьте в сообщение принятого коммита строку `Task-Done: SCRUM-123`.\n"
         "Таблицу обновляет GitHub Actions после пуша в `main` — руками её не правим.\n\n"
         + "\n".join(rows)
-        + f"\n\nУчтено ботом задач: {len(state.get('done', {}))}.\n"
+        + f"\n\nЗадач с отметкой бота ролей: {len(state.get('done', {}))}.\n"
     )
 
 
