@@ -62,7 +62,9 @@ def export(page, base: str, deck: str, count: int) -> Path:
         page.add_style_tag(content="#bar,#hint,#progress { display:none !important }")
         # Give embedded canvas animations a representative frame. On the original results slide,
         # wait until the fall illustration has progressed. The report is static.
-        page.wait_for_timeout(7500 if deck == "light" and slide.get_attribute("id") == "results" else (1800 if deck == "light" else 300))
+        page.wait_for_timeout(
+            7500 if deck == "light" and slide.get_attribute("id") == "results" else (1800 if deck == "light" else 300)
+        )
         assert slide.bounding_box() is not None, f"Slide {n} is not visible"
         size = stage.bounding_box()
         assert size and abs(size["width"] - 1920) < 1 and abs(size["height"] - 1080) < 1, size
