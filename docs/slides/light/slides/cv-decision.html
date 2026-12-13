@@ -1,0 +1,39 @@
+<section id="cv-decision" data-transition="fade" style="background:#EFEBE1;color:#0E0E0C;font-family:'Golos Text',Arial,sans-serif">
+<svg style="position:absolute;left:0;top:0" width="1920" height="1080" viewBox="0 0 1920 1080">
+<defs><filter id="grQ" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="71"/><feColorMatrix values="0 0 0 0 0.05 0 0 0 0 0.05 0 0 0 0 0.04 0 0 0 0.12 0"/></filter></defs>
+<rect width="1920" height="1080" filter="url(#grQ)"/>
+<path d="M128 112H1792M128 968H1792" stroke="#0E0E0C" stroke-width="2" fill="none"/>
+<path d="M128 964H1792" stroke="#0E0E0C" stroke-width="8" stroke-dasharray="1.5 14.5" fill="none"/>
+<path d="M128 960H1792" stroke="#0E0E0C" stroke-width="16" stroke-dasharray="1.5 78.5" fill="none"/>
+<g stroke="#0E0E0C" stroke-width="1.5" fill="none"><circle cx="64" cy="64" r="12"/><path d="M44 64H84M64 44V84"/><circle cx="1856" cy="64" r="12"/><path d="M1836 64H1876M1856 44V84"/><circle cx="64" cy="1016" r="12"/><path d="M44 1016H84M64 996V1036"/><circle cx="1856" cy="1016" r="12"/><path d="M1836 1016H1876M1856 996V1036"/></g>
+</svg>
+<div style="position:absolute;left:128px;right:128px;top:64px;display:flex;flex-direction:row;justify-content:space-between;align-items:center">
+<p style="font-family:'Martian Mono','Courier New',monospace;font-size:24px;font-weight:500;letter-spacing:1px;text-transform:uppercase">Пл. 32 · CV</p>
+<p style="font-family:'Martian Mono','Courier New',monospace;font-size:24px;font-weight:500;letter-spacing:1px">32 / 40</p>
+</div>
+<h2 style="position:absolute;left:124px;top:132px;width:1664px;font-family:'Sofia Sans Extra Condensed',Arial,sans-serif;font-size:96px;font-weight:900;line-height:.95;letter-spacing:-1px;text-transform:uppercase">Почему YOLO26l / 640</h2>
+<div style="position:absolute;left:128px;top:286px;width:520px;display:flex;flex-direction:column;gap:10px;border-top:2px solid #0E0E0C;padding-top:13px">
+<p style="font-family:'Martian Mono','Courier New',monospace;font-size:24px;font-weight:600;color:#B83000">ТОЧНОСТЬ СУСТАВОВ</p>
+<p style="font-family:'Sofia Sans Extra Condensed',Arial,sans-serif;font-size:104px;font-weight:800;line-height:.98;text-transform:uppercase;color:#0E0E0C">70,37%</p>
+<p style="font-size:30px;line-height:1.24;font-weight:500">OKS AP на 150 изображениях COCO. OpenPifPaf K16 — 49,57%, K30 — 55,86%.</p>
+</div><div style="position:absolute;left:700px;top:286px;width:520px;display:flex;flex-direction:column;gap:10px;border-top:2px solid #0E0E0C;padding-top:13px">
+<p style="font-family:'Martian Mono','Courier New',monospace;font-size:24px;font-weight:600;color:#B83000">ОККЛЮЗИЯ</p>
+<p style="font-family:'Sofia Sans Extra Condensed',Arial,sans-serif;font-size:104px;font-weight:800;line-height:.98;text-transform:uppercase;color:#0E0E0C">51,29%</p>
+<p style="font-size:30px;line-height:1.24;font-weight:500">OKS AP после заданной маски. У K16 — 32,80%, у K30 — 41,21%.</p>
+</div><div style="position:absolute;left:1272px;top:286px;width:520px;display:flex;flex-direction:column;gap:10px;border-top:2px solid #0E0E0C;padding-top:13px">
+<p style="font-family:'Martian Mono','Courier New',monospace;font-size:24px;font-weight:600;color:#B83000">СКВОЗНОЙ РЕЗУЛЬТАТ</p>
+<p style="font-family:'Sofia Sans Extra Condensed',Arial,sans-serif;font-size:104px;font-weight:800;line-height:.98;text-transform:uppercase;color:#0E0E0C">10 / 14</p>
+<p style="font-size:30px;line-height:1.24;font-weight:500">Падений обнаружила V5 с L/640. K30 — 9/14, K16 — 8/14.</p>
+</div><div style="position:absolute;left:128px;top:610px;width:780px;display:flex;flex-direction:column;gap:10px;border-top:2px solid #0E0E0C;padding-top:13px">
+<p style="font-family:'Martian Mono','Courier New',monospace;font-size:24px;font-weight:600;color:#B83000">КАСКАД</p>
+<p style="font-family:'Sofia Sans Extra Condensed',Arial,sans-serif;font-size:60px;font-weight:800;line-height:.98;text-transform:uppercase;color:#0E0E0C">15 из 297</p>
+<p style="font-size:30px;line-height:1.24;font-weight:500">K30 восстановил 15 пропусков после фильтра IoU. Число найденных падений осталось 10 из 14. Второй инференс пока не оправдан.</p>
+</div><div style="position:absolute;left:984px;top:610px;width:808px;display:flex;flex-direction:column;gap:10px;border-top:2px solid #0E0E0C;padding-top:13px">
+<p style="font-family:'Martian Mono','Courier New',monospace;font-size:24px;font-weight:600;color:#B83000">DIRECTML</p>
+<p style="font-family:'Sofia Sans Extra Condensed',Arial,sans-serif;font-size:60px;font-weight:800;line-height:.98;text-transform:uppercase;color:#0E0E0C">70,99 кадра/с</p>
+<p style="font-size:30px;line-height:1.24;font-weight:500">629 кадров, 7 роликов; препроцессинг, поза, трек, классификация и отрисовка. Без захвата и интерфейса.</p>
+</div>
+<div style="position:absolute;left:128px;right:128px;bottom:64px;display:flex;flex-direction:row;justify-content:space-between;gap:30px;align-items:center">
+<p style="font-family:'Martian Mono','Courier New',monospace;font-size:20px;color:#55524B;max-width:1230px;">ИСТОЧНИК: RTX4070-POSE-DECISION.MD · РАЗНЫЕ ПОДВЫБОРКИ, НЕ СРАВНИВАТЬ FPS НАПРЯМУЮ</p>
+<p style="font-family:'Martian Mono','Courier New',monospace;font-size:20px;color:#55524B;white-space:nowrap">CHRONOPOSE · 12.12.2026</p>
+</div></section>

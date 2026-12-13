@@ -32,6 +32,11 @@ jobs:
           python-version: "3.11"
       - name: Собрать доску по истории Git
         run: python -m scripts.sync_board --ref HEAD --output docs/board/issues.json
+      - name: Export PowerPoint presentations
+        run: |
+          python -m pip install playwright python-pptx
+          python -m playwright install --with-deps chromium
+          python scripts/export_slides_pptx.py
       - uses: actions/jekyll-build-pages@v1
         with:
           source: ./docs

@@ -80,6 +80,24 @@
     next.className = "slide";
     next.innerHTML = html;
     const section = next.querySelector("section");
+    // Light deck numbers follow the manifest. Restrict changes to the header;
+    // a ratio such as 10 / 14 elsewhere is a measured result, not a page number.
+    if (section && deck.order.includes("digital-sizo")) {
+      const n = String(i + 1).padStart(2, "0");
+      for (const p of section.querySelectorAll("p")) {
+        if (p.childElementCount) continue;
+        const t = p.textContent;
+        const inHeader = p.parentElement.style.top === "64px";
+        if (inHeader && /^\d{1,2}\s*\/\s*\d{1,2}$/.test(t.trim())) {
+          p.textContent = n + " / " + order.length;
+        } else if (inHeader && /^(Пл\.\s*|Планшет\s+)\d{1,2}/i.test(t)) {
+          p.textContent = t.replace(/^(Пл\.\s*|Планшет\s+)\d{1,2}(?:\s*\/\s*\d{1,2})?/i,
+            (m, prefix) => prefix + n + (m.includes("/") ? " / " + order.length : ""));
+        } else if (p.parentElement.style.bottom === "64px" && /^ФИГ\.\s*\d{1,2}\s*[—–-]/i.test(t)) {
+          p.textContent = t.replace(/^(ФИГ\.\s*)\d{1,2}/i, (_, prefix) => prefix + (i + 1));
+        }
+      }
+    }
     const kind = !reduce && current ? ((current.querySelector("section")?.dataset.transition === "push") ? "push" : "fade") : null;
     if (kind) next.classList.add("enter-" + kind);
     if (kind === "push" && dir < 0) next.style.translate = "-100% 0";
