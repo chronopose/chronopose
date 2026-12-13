@@ -4,6 +4,7 @@
 Видим позу → понимаем действие → оповещаем словами.
 
 - **Цель ближайшая:** MVP к 1 декабря 2026 — см. [docs/mvp.md](docs/mvp.md).
+- **Сайт проекта:** [chronopose.github.io/chronopose](https://chronopose.github.io/chronopose/) — методы, команда, результаты и запуск демо.
 - **Задачи:** Jira, проект SCRUM на chronopose.atlassian.net. Публичная копия доски — [chronopose.github.io/chronopose/board](https://chronopose.github.io/chronopose/board/) (снимок, файлы в `docs/board/`).
 - **Презентация:** [chronopose.github.io/chronopose/slides](https://chronopose.github.io/chronopose/slides/) — светлая и неоновая версии, исходники в `docs/slides/`.
 - **Роли:** [ROLES.md](ROLES.md) — заполняется автоматически.
